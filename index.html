@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Pier Pressure</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Barlow:wght@400;600&display=swap"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <header>
+        <div class="brand">
+          <h1>PIER PRESSURE</h1>
+          <span class="stage">The road to the GOAT</span>
+          <a
+            class="partner"
+            id="partner"
+            hidden
+            target="_blank"
+            rel="noopener"
+          ></a>
+        </div>
+        <button class="btn" id="mute" type="button" aria-pressed="false">
+          Sound: on
+        </button>
+      </header>
+
+      <div class="screen">
+        <canvas
+          id="game"
+          width="800"
+          height="480"
+          tabindex="0"
+          aria-label="Pier Pressure game screen"
+        ></canvas>
+      </div>
+
+      <div class="pad" aria-label="Touch controls">
+        <div class="pad-group">
+          <button
+            class="pad-btn"
+            data-k="left"
+            type="button"
+            aria-label="Roll left"
+          >
+            ◀
+          </button>
+          <button
+            class="pad-btn"
+            data-k="right"
+            type="button"
+            aria-label="Roll right"
+          >
+            ▶
+          </button>
+          <button
+            class="pad-btn small"
+            data-k="up"
+            type="button"
+            aria-label="Up"
+          >
+            ▲
+          </button>
+          <button
+            class="pad-btn small"
+            data-k="down"
+            type="button"
+            aria-label="Down"
+          >
+            ▼
+          </button>
+        </div>
+        <div class="pad-group">
+          <button
+            class="pad-btn small"
+            data-k="back"
+            type="button"
+            aria-label="Back"
+          >
+            ESC
+          </button>
+          <button class="pad-btn trick" data-k="trick" type="button">
+            TRICK
+          </button>
+          <button class="pad-btn jump" data-k="jump" type="button">
+            OLLIE
+          </button>
+        </div>
+      </div>
+
+      <section class="account-panel" aria-labelledby="account-heading">
+        <h2 id="account-heading">Your account &amp; scores</h2>
+        <p id="account-status" role="status" aria-live="polite">
+          Checking GitHub sign-in...
+        </p>
+        <div class="account-actions">
+          <button class="btn" id="account-login" hidden type="button">
+            Sign in with GitHub
+          </button>
+          <button class="btn" id="account-logout" hidden type="button">
+            Sign out
+          </button>
+          <button class="btn" id="account-sync" type="button" hidden>
+            Sync scores
+          </button>
+        </div>
+        <p class="tip">
+          Guests can play locally. Sign in to save new scores across devices.
+          Guest progress is not automatically uploaded. Any GitHub account can
+          participate.
+        </p>
+        <div id="cloud-details" hidden>
+          <form id="profile-form" class="account-actions">
+            <label for="nickname">Public nickname (not your email)</label>
+            <input
+              id="nickname"
+              name="displayName"
+              minlength="3"
+              maxlength="24"
+              pattern="[A-Za-z0-9 _\-]{3,24}"
+              required
+              autocomplete="off"
+            />
+            <button class="btn" id="profile-save" type="submit">
+              Save nickname
+            </button>
+          </form>
+          <h3>Your personal bests</h3>
+          <p class="tip">
+            Account-local progress, merged with cloud records when sync
+            succeeds. Unsent results are counted above.
+          </p>
+          <ul id="personal-results"></ul>
+          <h3>Leaderboard</h3>
+          <form id="leaderboard-form" class="account-actions">
+            <label for="leaderboard-level">Level</label>
+            <select id="leaderboard-level"></select>
+            <button class="btn" id="leaderboard-load" type="submit">
+              Load standings
+            </button>
+          </form>
+          <div class="standings">
+            <table>
+              <caption>
+                All-time personal bests for the selected level (top 100)
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Rank</th>
+                  <th scope="col">Nickname</th>
+                  <th scope="col">Score</th>
+                  <th scope="col">Clean-clear star</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboard-results"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="howto">
+        <div class="keys">
+          <div class="key">
+            <span class="cap">← →</span
+            ><span
+              >Roll. Levels run the way the wave breaks — some go left.</span
+            >
+          </div>
+          <div class="key">
+            <span class="cap">Space</span
+            ><span>Ollie. Hold it to go higher.</span>
+          </div>
+          <div class="key">
+            <span class="cap">X</span
+            ><span
+              >Kickflip in the air. Hold ↑ for a Heelflip, ↓ for a Pop
+              Shove-It.</span
+            >
+          </div>
+          <div class="key">
+            <span class="cap">Enter</span
+            ><span
+              >Select · Esc back · P pause · M sound · G skin (once
+              unlocked)</span
+            >
+          </div>
+          <div class="key">
+            <span class="cap">🎮</span
+            ><span
+              >Gamepad: stick/d-pad, A ollie, X trick, B back, Start
+              select</span
+            >
+          </div>
+        </div>
+        <p class="tip">
+          Land on a rail to grind it. Tricks, grinds and stomps stack into a
+          combo that pays out <strong>points × tricks</strong> when you land.
+          Still flipping when you touch down? You bail and lose the combo. Hit a
+          kicker rolling and it launches you. Clear a level with
+          <strong>zero wipeouts</strong> for the no-retry star. Clear every
+          world and roll off the last drop at Virgin, Utah to become the
+          <strong>Golden Goat</strong>.
+        </p>
+      </section>
+    </main>
+
+    <!-- No bundler on purpose: open index.html directly or serve the folder. Order matters. -->
+    <script src="js/core.js"></script>
+    <script src="js/themes.js"></script>
+    <script src="js/levels/skate.js"></script>
+    <script src="js/levels/surf.js"></script>
+    <script src="js/levels/snow.js"></script>
+    <script src="js/levels/mtb.js"></script>
+    <script src="js/levels/wake.js"></script>
+    <script src="js/worlds.js"></script>
+    <script src="js/story.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/input.js"></script>
+    <script src="js/render.js"></script>
+    <!-- Optional deployment config (backend URL, partner branding). Copy config.example.js → config.js. -->
+    <script src="config.js" onerror="this.remove()"></script>
+    <script src="js/engine.js"></script>
+    <script src="js/account.js"></script>
+  </body>
+</html>
