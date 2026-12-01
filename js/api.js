@@ -1,4 +1,4 @@
-/* pier pressure: Supabase Auth + Postgres adapter, contract 0.8-proposed. */
+/* pier pressure: Supabase Auth + Postgres adapter, contract 0.9-proposed. */
 (() => {
 	const PP = window.PP;
 	const uuid = () =>
@@ -61,7 +61,10 @@
 			await new Promise((resolve, reject) => {
 				const script = document.createElement('script');
 				const timeout = setTimeout(
-					() => reject(errorWith('Supabase sign-in library timed out.', 'sdk_timeout')),
+					() =>
+						reject(
+							errorWith('Supabase sign-in library timed out.', 'sdk_timeout'),
+						),
 					8000,
 				);
 				script.src =
@@ -72,7 +75,9 @@
 				};
 				script.onerror = () => {
 					clearTimeout(timeout);
-					reject(errorWith('Supabase sign-in library could not load.', 'sdk_load'));
+					reject(
+						errorWith('Supabase sign-in library could not load.', 'sdk_load'),
+					);
 				};
 				document.head.append(script);
 			});
@@ -92,17 +97,13 @@
 					'Supabase sign-in library returned an invalid client.',
 					'sdk_load',
 				);
-			this.client = sdk.createClient(
-				config.url,
-				config.publishableKey,
-				{
-					auth: {
-						detectSessionInUrl: true,
-						persistSession: true,
-						autoRefreshToken: true,
-					},
+			this.client = sdk.createClient(config.url, config.publishableKey, {
+				auth: {
+					detectSessionInUrl: true,
+					persistSession: true,
+					autoRefreshToken: true,
 				},
-			);
+			});
 			const accountId = await this.session();
 			this.setAccount(accountId);
 			this.ready = true;
@@ -313,6 +314,13 @@
 				(await this.rpc('get_leaderboard', {
 					p_world_id: worldId,
 					p_level_id: levelId,
+				})) || []
+			);
+		},
+		async goatLeaderboard(worldId = null) {
+			return (
+				(await this.rpc('get_goat_leaderboard', {
+					p_world_id: worldId,
 				})) || []
 			);
 		},

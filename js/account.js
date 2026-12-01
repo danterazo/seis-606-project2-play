@@ -71,6 +71,145 @@
 		}
 	}
 
+	function setLeaderboardColumns(labels) {
+		const columns = byId('leaderboard-columns');
+		columns.replaceChildren();
+		for (const label of labels) {
+			const heading = document.createElement('th');
+			heading.scope = 'col';
+			heading.textContent = label;
+			columns.append(heading);
+		}
+	}
+
+	function appendLeaderboardRow(values) {
+		const row = document.createElement('tr');
+		for (const value of values) {
+			const cell = document.createElement('td');
+			cell.textContent = String(value);
+			row.append(cell);
+		}
+		byId('leaderboard-results').append(row);
+	}
+
+	const scoreText = (score) => {
+		const value = String(score);
+		return /^\d+$/.test(value)
+			? BigInt(value).toLocaleString('en-US')
+			: Number(value).toLocaleString('en-US');
+	};
+	const safeInteger = (value) =>
+		Number.isSafeInteger(Number(value)) && Number(value) >= 0;
+	const decimalInteger = (value) =>
+		typeof value === 'string' && /^\d+$/.test(value);
+
+	async function loadLeaderboard() {
+		const button = byId('leaderboard-load'),
+			select = byId('leaderboard-scope'),
+			option = select.selectedOptions[0],
+			kind = option.dataset.kind,
+			rows = byId('leaderboard-results');
+		button.disabled = true;
+		select.disabled = true;
+		rows.replaceChildren();
+		message('Loading leaderboard...');
+		try {
+			let entries, worldId;
+			if (kind === 'level') {
+				worldId = option.dataset.world;
+				entries = await api.leaderboard(worldId, option.dataset.level);
+			} else {
+				worldId = kind === 'world' ? option.dataset.world : null;
+				entries = await api.goatLeaderboard(worldId);
+			}
+			if (!Array.isArray(entries))
+				throw new Error('Invalid leaderboard response.');
+
+			if (kind === 'level') {
+				if (
+					entries.some(
+						(entry) =>
+							!Number.isSafeInteger(entry.rank) ||
+							typeof entry.display_name !== 'string' ||
+							!safeInteger(entry.score) ||
+							typeof entry.star_earned !== 'boolean',
+					)
+				)
+					throw new Error('Invalid per-level leaderboard response.');
+				setLeaderboardColumns([
+					'Rank',
+					'Nickname',
+					'Score',
+					'Clean-clear star',
+				]);
+				byId('leaderboard-caption').textContent =
+					`All-time personal bests for ${option.textContent} (top 100)`;
+				for (const entry of entries) {
+					appendLeaderboardRow([
+						entry.rank,
+						entry.display_name,
+						scoreText(entry.score),
+						entry.star_earned ? 'Earned' : '-',
+					]);
+				}
+			} else {
+				if (
+					entries.some(
+						(entry) =>
+							!Number.isSafeInteger(entry.rank) ||
+							typeof entry.display_name !== 'string' ||
+							!decimalInteger(entry.goat_score) ||
+							!safeInteger(entry.levels_cleared) ||
+							!safeInteger(entry.stars_earned),
+					)
+				)
+					throw new Error('Invalid aggregate leaderboard response.');
+				const isGlobal = kind === 'global',
+					maxLevels = isGlobal
+						? PP.WORLDS.filter((world) => !world.pending).reduce(
+								(total, world) => total + world.levels.length,
+								0,
+							)
+						: PP.worldById(worldId).levels.length;
+				setLeaderboardColumns([
+					'Rank',
+					'Nickname',
+					'GOAT Score',
+					'Levels',
+					'Clean stars',
+				]);
+				byId('leaderboard-caption').textContent = isGlobal
+					? 'Global GOAT — personal bests across every active level (top 100)'
+					: `${option.dataset.worldName} GOAT — personal bests across this world's five levels (top 100)`;
+				for (const entry of entries) {
+					appendLeaderboardRow([
+						entry.rank,
+						entry.display_name,
+						scoreText(entry.goat_score),
+						`${entry.levels_cleared} / ${maxLevels}`,
+						`${entry.stars_earned} / ${maxLevels}`,
+					]);
+				}
+			}
+			message(
+				entries.length
+					? kind === 'global'
+						? 'Global GOAT loaded. Each active level contributes its personal best once.'
+						: kind === 'world'
+							? 'World GOAT loaded from personal bests in this world.'
+							: 'Per-level standings loaded from all-time personal bests.'
+					: 'No scores yet for this board.',
+			);
+			return true;
+		} catch (error) {
+			message('Leaderboard could not be loaded: ' + error.message);
+			return false;
+		} finally {
+			button.disabled = false;
+			select.disabled = false;
+		}
+	}
+
 	async function sync() {
 		if (busy || !api.accountId || !api.ready) return;
 		busy = true;
@@ -81,7 +220,8 @@
 			api.mergeResults(await api.myResults());
 			byId('nickname').value = (await api.profile()).displayName;
 			showProgress();
-			queueStatus();
+			const leaderboardLoaded = await loadLeaderboard();
+			if (leaderboardLoaded) queueStatus();
 		} catch (error) {
 			message('Cloud sync did not finish: ' + error.message);
 		} finally {
@@ -105,56 +245,41 @@
 		}
 	});
 
+	const scope = byId('leaderboard-scope');
+	const globalOption = document.createElement('option');
+	globalOption.value = 'global';
+	globalOption.dataset.kind = 'global';
+	globalOption.textContent = 'Global GOAT — all active levels';
+	scope.append(globalOption);
+	const worldOptions = document.createElement('optgroup');
+	worldOptions.label = 'World totals';
+	scope.append(worldOptions);
+	const levelOptions = document.createElement('optgroup');
+	levelOptions.label = 'Per-level bests';
+	scope.append(levelOptions);
 	for (const world of PP.WORLDS.filter((world) => !world.pending)) {
+		const worldOption = document.createElement('option');
+		worldOption.value = 'world:' + world.id;
+		worldOption.dataset.kind = 'world';
+		worldOption.dataset.world = world.id;
+		worldOption.dataset.worldName = world.name;
+		worldOption.textContent = `${world.name} — all ${world.levels.length} levels`;
+		worldOptions.append(worldOption);
 		for (const level of world.levels) {
 			const option = document.createElement('option');
 			option.value = level.id;
+			option.dataset.kind = 'level';
 			option.dataset.world = world.id;
+			option.dataset.level = level.id;
 			option.textContent = `${world.name} / ${level.name}`;
-			byId('leaderboard-level').append(option);
+			levelOptions.append(option);
 		}
 	}
 	byId('leaderboard-form').addEventListener('submit', async (event) => {
 		event.preventDefault();
-		const button = byId('leaderboard-load'),
-			select = byId('leaderboard-level');
-		const levelId = select.value,
-			worldId = select.selectedOptions[0].dataset.world;
-		button.disabled = true;
-		select.disabled = true;
-		const rows = byId('leaderboard-results');
-		rows.replaceChildren();
-		message('Loading leaderboard...');
-		try {
-			const entries = await api.leaderboard(worldId, levelId);
-			if (!Array.isArray(entries))
-				throw new Error('Invalid leaderboard response.');
-			for (const entry of entries) {
-				const row = document.createElement('tr');
-				for (const value of [
-					entry.rank,
-					entry.display_name,
-					entry.score,
-					entry.star_earned ? 'Earned' : '-',
-				]) {
-					const cell = document.createElement('td');
-					cell.textContent = String(value);
-					row.append(cell);
-				}
-				rows.append(row);
-			}
-			message(
-				entries.length
-					? 'Leaderboard loaded. Scores are player-reported; stars are permanent achievements.'
-					: 'No scores yet for this level.',
-			);
-		} catch (error) {
-			message('Leaderboard could not be loaded: ' + error.message);
-		} finally {
-			button.disabled = false;
-			select.disabled = false;
-		}
+		await loadLeaderboard();
 	});
+	scope.addEventListener('change', loadLeaderboard);
 	byId('account-sync').addEventListener('click', sync);
 	byId('account-login').addEventListener('click', async () => {
 		const button = byId('account-login');

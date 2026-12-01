@@ -2,6 +2,20 @@
 
 Versions are `PP.VERSION` in `js/core.js` and show on the title screen.
 
+## 0.5.0 — 2026-11-24 · Music
+- Procedural chiptune soundtrack in `js/music.js` (FR-019). No audio files: tracker-style scores rendered live through Web Audio with pulse/triangle/saw voices and noise drums, the same technique as the v1 sound effects.
+- One theme per world: *Boardwalk Bounce* (skate), *Pipeline Pull* (surf), *Powder Line* (snow), *Rampage* (MTB), plus a title theme and *Golden* for the Goat ending.
+- Each level is a variant of its world's theme: key, tempo and layers grow from level 1 to the boss; the full arrangement kicks in while a combo is building; tempo lifts 10% in the last 60 seconds and resets on leaving the level. Menus preview the hovered world's theme; the death sting plays alone.
+- `N` toggles music only (saved on the device). Mute-all follows the existing Sound button / `M` state, so music and effects stay in sync. Keys typed in form fields (nickname) are ignored. Starts on the first key, click, tap, gamepad button or stick; pauses with the game; rebases its clock after a background tab.
+- Self-wiring drop-in: `music.js` plus one `<script>` tag. No changes to `engine.js`, `input.js`, physics, scoring, results or the account/backend code.
+
+## 0.4.0 — 2026-11-23 · Accounts and GOAT standings
+- Aligns the account adapter to contract v0.9-proposed with Supabase GitHub sign-in and account-isolated offline queues.
+- Adds a personal progress view, public nickname editing, and an authenticated Global GOAT leaderboard shown first after sync.
+- Global GOAT sums one personal best per active level; clean stars, then levels cleared, break equal-score ties. World and per-level boards remain available.
+- Raw landed-trick totals remain out of scope until the shared contract has a trusted result field for them.
+- No gameplay or level physics changes.
+
 ## 0.3.0 — 2026-11-11 · Spec alignment
 Matches `specs/001-pier-pressure-expansion/spec.md` (aligned draft) and `contract.md` v0.4.
 - Contract v0.4 error semantics: `409` = exact duplicate already accepted → treated as saved; `422`/`400`/`403` = rejected, never shown as saved, dropped from the retry queue; `401`/`503`/network = kept in the queue and retried with the same `submissionId`.

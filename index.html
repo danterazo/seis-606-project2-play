@@ -141,24 +141,30 @@
           </p>
           <ul id="personal-results"></ul>
           <h3>Leaderboard</h3>
+          <p class="tip">
+            Global GOAT Score adds your personal best from every active level.
+            Each level counts once; clean stars and then levels cleared break
+            equal-score ties.
+          </p>
           <form id="leaderboard-form" class="account-actions">
-            <label for="leaderboard-level">Level</label>
-            <select id="leaderboard-level"></select>
+            <label for="leaderboard-scope">Board</label>
+            <select id="leaderboard-scope"></select>
             <button class="btn" id="leaderboard-load" type="submit">
               Load standings
             </button>
           </form>
           <div class="standings">
             <table>
-              <caption>
-                All-time personal bests for the selected level (top 100)
+              <caption id="leaderboard-caption">
+                Global GOAT — personal bests across every active level (top 100)
               </caption>
               <thead>
-                <tr>
+                <tr id="leaderboard-columns">
                   <th scope="col">Rank</th>
                   <th scope="col">Nickname</th>
-                  <th scope="col">Score</th>
-                  <th scope="col">Clean-clear star</th>
+                  <th scope="col">GOAT Score</th>
+                  <th scope="col">Levels</th>
+                  <th scope="col">Clean stars</th>
                 </tr>
               </thead>
               <tbody id="leaderboard-results"></tbody>
@@ -189,8 +195,8 @@
           <div class="key">
             <span class="cap">Enter</span
             ><span
-              >Select · Esc back · P pause · M sound · G skin (once
-              unlocked)</span
+              >Select · Esc back · P pause · M sound · N music · G skin
+              (once unlocked)</span
             >
           </div>
           <div class="key">
@@ -228,6 +234,7 @@
     <script src="js/render.js"></script>
     <!-- Optional deployment config (backend URL, partner branding). Copy config.example.js → config.js. -->
     <script src="config.js" onerror="this.remove()"></script>
+    <script src="js/music.js"></script>
     <script src="js/engine.js"></script>
     <script src="js/account.js"></script>
   </body>
