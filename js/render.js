@@ -84,7 +84,7 @@ const LM = {
   pier: (T, x) => { const S = T.silhouette; R(x - 60, 128, 120, 3, S); for (let i = 0; i < 10; i++) R(x - 58 + i * 13, 131, 2, 11, S); R(x - 14, 112, 28, 16, S); R(x - 16, 110, 32, 3, S); R(x - 10, 116, 20, 6, B.sun); for (let i = 0; i < 6; i++) if ((G.frame >> 4) % 2 === i % 2) R(x - 55 + i * 22, 125, 1, 1, B.ink); },
   bridge: (T, x, o) => { const S = T.silhouette, span = (o.span || 2) * 90; R(x - span / 2, 118, span, 3, S); for (let i = -1; i <= 1; i++) { const tx = x + i * (span / 2 - 4); R(tx - 3, 86, 6, 35, S); R(tx - 1, 84, 2, 4, B.pink); } ctx.strokeStyle = S; ctx.lineWidth = 1; for (let i = -1; i < 1; i++) { const a = x + i * (span / 2 - 4), b = a + span / 2 - 4; ctx.beginPath(); ctx.moveTo(a, 88); ctx.quadraticCurveTo((a + b) / 2, 128, b, 88); ctx.stroke(); for (let k = 1; k < 6; k++) { const px = a + (b - a) * k / 6, py = 88 + (128 - 88) * (1 - Math.pow(2 * k / 6 - 1, 2)); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, 118); ctx.stroke(); } } for (let i = 0; i < span; i += 30) if ((G.frame >> 4) % 2 === (i / 30) % 2) R(x - span / 2 + i + 10, 116, 1, 1, B.sunHi); },
   clocktower: (T, x, o) => { const S = T.silhouette, h = o.tall ? 70 : 50, top = 142 - h; R(x - 7, top + 8, 14, h - 8, S); R(x - 9, top + 6, 18, 3, S); ctx.fillStyle = S; ctx.beginPath(); ctx.moveTo(x - 7, top + 8); ctx.lineTo(x, top - 6); ctx.lineTo(x + 7, top + 8); ctx.fill(); R(x - 4, top + 14, 8, 8, B.ink); R(x - 1, top + 17, 2, 2, S); R(x, top + 15, 1, 3, S); R(x - 2, top + 30, 4, 6, B.sun); if (o.tall) R(x - 1, top - 10, 2, 5, B.pink); },
-  sign: (T, x, o) => { R(x - 24, 112, 48, 24, T.silhouette); R(x - 22, 114, 44, 20, T.silhouetteHi); txt(o.text || 'LOVE', x, 118, B.pink, 16, 'center'); R(x - 3, 136, 6, 6, T.silhouette); },
+  sign: (T, x, o, mirrored) => { R(x - 24, 112, 48, 24, T.silhouette); R(x - 22, 114, 44, 20, T.silhouetteHi); if (mirrored) { ctx.save(); ctx.scale(-1, 1); txt(o.text || 'LOVE', x, 118, B.pink, 16, 'center'); ctx.restore(); } else txt(o.text || 'LOVE', x, 118, B.pink, 16, 'center'); R(x - 3, 136, 6, 6, T.silhouette); },
   rock: (T, x) => { ctx.fillStyle = T.silhouette; ctx.beginPath(); ctx.moveTo(x - 30, 150); ctx.lineTo(x - 22, 128); ctx.lineTo(x - 8, 118); ctx.lineTo(x + 12, 124); ctx.lineTo(x + 28, 150); ctx.fill(); R(x - 10, 120, 10, 2, T.silhouetteHi); R(x - 2, 126, 6, 1, T.silhouetteHi); },
   jetty: (T, x) => { const S = T.silhouette; for (let i = 0; i < 14; i++) R(x - 70 + i * 10, 142 - (i % 3), 10, 6 + (i % 3), S); R(x - 70, 140, 140, 1, T.silhouetteHi); R(x + 62, 130, 3, 12, S); R(x + 61, 128, 5, 3, B.teal); },
   cliff: (T, x, o) => { const S = T.silhouette, h = o.tall ? 60 : 36; ctx.fillStyle = S; ctx.beginPath(); ctx.moveTo(x - 70, 150); ctx.lineTo(x - 60, 150 - h + 6); ctx.lineTo(x - 30, 150 - h); ctx.lineTo(x + 20, 150 - h + 2); ctx.lineTo(x + 40, 150 - h + 14); ctx.lineTo(x + 60, 150); ctx.fill(); R(x - 30, 150 - h, 50, 2, T.silhouetteHi); D(x - 55, 150 - h + 12, 90, h - 12, T.silhouetteHi); },
@@ -100,6 +100,16 @@ const LM = {
   cable: (T, x) => { const S = T.silhouette; R(x - 2, 96, 4, 54, S); R(x - 10, 94, 20, 3, S); ctx.strokeStyle = S; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 120, 100); ctx.lineTo(x + 120, 100); ctx.stroke(); const t = (G.frame * 0.8) % 240 - 120; R(x + t - 1, 101, 2, 10, S); R(x + t - 4, 111, 8, 2, B.teal); },
   lake: (T, x) => { R(x - 160, 136, 320, 8, '#3a74a8'); R(x - 160, 136, 320, 1, '#9fd0f0'); for (let i = 0; i < 12; i++) R(x - 150 + i * 26 + ((G.frame >> 3) % 3), 139 + (i % 3), 10, 1, '#9fd0f0'); },
 };
+
+function drawLandmark(T, x, lm, dir) {
+  const fn = LM[lm.type]; if (!fn) return;
+  if (dir > 0) { fn(T, x, lm, false); return; }
+  ctx.save();
+  ctx.translate(x, 0);
+  ctx.scale(-1, 1);
+  fn(T, 0, lm, true);
+  ctx.restore();
+}
 
 function palm(T, x, y, lean) {
   const S = T.silhouette, SH = T.silhouetteHi, LO = '#160c28';
@@ -153,18 +163,18 @@ function drawBackground(cx) {
   else if (T.far === 'lake') for (let k = -1; k < 8; k++) { const wx = Math.round(k * 380 + 40 - cx * 0.18); R(wx, 138, 300, 12, S); for (let i = 0; i < 12; i++) { const px = wx + 10 + i * 24; ctx.fillStyle = S; ctx.beginPath(); ctx.moveTo(px - 6, 138); ctx.lineTo(px, 122 - (i % 3) * 4); ctx.lineTo(px + 6, 138); ctx.fill(); } }
   // landmarks for this level
   const span = L.W * TS - VW;
-  for (const lm of L.meta.landmarks || []) { const fn = LM[lm.type]; if (!fn) continue; const at = L.dir < 0 ? 1 - lm.at : lm.at; const x = Math.round(VW / 2 + at * span * 0.18 - cx * 0.18); if (x < -200 || x > VW + 200) continue; fn(T, x, lm); }
+  for (const lm of L.meta.landmarks || []) { const at = L.dir < 0 ? 1 - lm.at : lm.at; const x = Math.round(VW / 2 + at * span * 0.18 - cx * 0.18); if (x < -200 || x > VW + 200) continue; drawLandmark(T, x, lm, L.dir); }
   // water / snowfield / canyon floor
   const Sea = T.sea;
   R(0, 150, VW, VH - 150 + vy + 2, Sea.base); R(0, 150, VW, 1, Sea.line); D(0, 176, VW, 64, Sea.d1); D(0, 206, VW, 34, Sea.d2);
-  for (let j = 0; j < 16; j++) { const y = 152 + j * 5, sp = 0.08 + j * 0.012; for (let i = 0; i < 7; i++) { const x = Math.round((((i * 61 + j * 29) - cx * sp - f * 0.1) % (VW + 40) + VW + 40) % (VW + 40) - 20), w = 6 + ((i + j) % 3) * 4; R(x, y, w, 1, j < 6 ? Sea.wave : Sea.wave2); R(x, y, 2, 1, j < 6 ? Sea.hi : Sea.hi2); } }
+  for (let j = 0; j < 16; j++) { const y = 152 + j * 5, sp = 0.08 + j * 0.012; for (let i = 0; i < 7; i++) { const x = Math.round((((i * 61 + j * 29) - cx * sp + f * 0.1 * L.dir) % (VW + 40) + VW + 40) % (VW + 40) - 20), w = 6 + ((i + j) % 3) * 4; R(x, y, w, 1, j < 6 ? Sea.wave : Sea.wave2); R(x, y, 2, 1, j < 6 ? Sea.hi : Sea.hi2); } }
   if (T.sun.show) for (let j = 0; j < 9; j++) { const w = 48 - j * 5, x = sx - w / 2 + ((f >> 3) + j) % 2; R(Math.round(x), 153 + j * 6, w, 2, 'rgba(255,211,138,.55)'); R(Math.round(x) + 2, 153 + j * 6, Math.max(2, w - 8), 1, 'rgba(255,233,176,.7)'); }
   // mid layer (0.5)
   const base = Math.floor(cx * 0.5 / 240);
   for (let i = -1; i < 4; i++) { const n = base + i, x = Math.round(n * 240 + 60 - cx * 0.5); if (T.mid === 'palm') palm(T, x, 202, n % 2 ? 1 : -1); else if (T.mid === 'pine') pine(T, x, 196, 60); else if (T.mid === 'rock') rockPile(T, x, 196); else if (T.mid === 'sage') sage(T, x, 196, n); }
   if (T.lamps) { const lb = Math.floor(cx * 0.7 / 220); for (let i = -1; i < 4; i++) { const n = lb + i, x = Math.round(n * 220 + 120 - cx * 0.7); if (x > -20 && x < VW + 20) lamp(x, n % 2 === 0); } }
   ctx.restore();
-  if (T.flakes) for (let i = 0; i < 40; i++) { const x = ((i * 97 + f * (0.3 + (i % 3) * 0.2) - cx * 0.3) % VW + VW) % VW, y = (i * 53 + f * (0.5 + (i % 2) * 0.4)) % VH; R(Math.round(x), Math.round(y), 1 + (i % 2), 1 + (i % 2), 'rgba(255,255,255,.8)'); }
+  if (T.flakes) for (let i = 0; i < 40; i++) { const x = ((i * 97 + f * (0.3 + (i % 3) * 0.2) * L.dir - cx * 0.3) % VW + VW) % VW, y = (i * 53 + f * (0.5 + (i % 2) * 0.4)) % VH; R(Math.round(x), Math.round(y), 1 + (i % 2), 1 + (i % 2), 'rgba(255,255,255,.8)'); }
 }
 
 function drawShop(cx) {
@@ -293,7 +303,9 @@ function drawEnemies(cx) {
   for (const e of G.enemies) {
     if (e.gone) continue;
     const x = Math.round(e.x - cx), y = Math.round(e.y); if (x < -20 || x > VW + 20) continue;
-    ctx.save(); if (e.flung) { ctx.translate(x + 7, y + 5); ctx.scale(1, -1); ctx.translate(-x - 7, -y - 5); }
+    ctx.save();
+    const sx = e.type === 'gull' && e.vx > 0 ? -1 : 1, sy = e.flung ? -1 : 1;
+    if (sx < 0 || sy < 0) { ctx.translate(x + 7, y + 5); ctx.scale(sx, sy); ctx.translate(-x - 7, -y - 5); }
     if (e.type === 'crab') {
       if (e.dead && !e.flung) { R(x, y + 5, 14, 6, O); R(x + 1, y + 6, 12, 4, C.base); R(x + 3, y + 6, 8, 1, C.hi); R(x + 2, y + 9, 10, 1, C.lo); ctx.restore(); continue; }
       const step = (f >> 3) % 2, cl = (f >> 4) % 2;

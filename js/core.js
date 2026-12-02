@@ -89,26 +89,27 @@ PP.mirrorLevel = lvl => {
 };
 
 /* Procedural draft level: stitches hand-made chunks until the target width is reached.
-   Every chunk is clearable with the shared physics (gaps ≤ 4 tiles without a kicker).
+   Every chunk is clearable with the shared physics (gaps ≤ 4 tiles without a kicker), and the
+   three-column inter-chunk gutter gives the rider room to brake or set up the next jump.
    Drafts are tagged in the HUD so nobody mistakes them for finished level design. */
 PP.draftLevel = (seed, opts = {}) => {
   const { GY } = PP.C;
-  const rnd = PP.rng(seed), W = opts.W || 232, boss = !!opts.boss;
+  const rnd = PP.rng(seed), W = opts.W || 232, chunkGap = 3;
   const L = PP.Level(W); L.ground(0, W - 1);
   const pick = a => a[Math.floor(rnd() * a.length)];
   const chunks = [
     // [width, fn(c)]
     [10, c => { L.row(c + 2, c + 6, 9, 'o'); }],
-    [12, c => { L.set(c + 4, 9, '?'); L.row(c + 6, c + 8, 9, 'B'); L.set(c + 7, 5, '?'); L.crab(c + 10); }],
+    [15, c => { L.set(c + 4, 9, '?'); L.row(c + 6, c + 8, 9, 'B'); L.set(c + 7, 5, '?'); L.crab(c + 13); }],
     [9,  c => { L.hole(c + 3, c + 5); L.row(c + 3, c + 5, 8, 'o'); }],
-    [14, c => { L.row(c + 2, c + 11, 10, '='); L.row(c + 3, c + 10, 9, 'o', 2); L.crab(c + 13); }],
+    [17, c => { L.row(c + 2, c + 11, 10, '='); L.row(c + 3, c + 10, 9, 'o', 2); L.crab(c + 15); }],
     [12, c => { L.kicker(c + 2); L.hole(c + 4, c + 8); L.set(c + 4, 8, 'o'); L.set(c + 5, 7, 'o'); L.set(c + 6, 6, 'o'); L.set(c + 7, 7, 'o'); L.set(c + 8, 8, 'o'); }],
     [12, c => { L.stairs(c + 2, 4); L.hole(c + 6, c + 9); L.row(c + 6, c + 10, 9, '='); L.row(c + 7, c + 9, 8, 'o', 2); }],
     [14, c => { L.ground(c + 2, c + 11, GY - 2); L.set(c + 4, 7, '?'); L.set(c + 5, 7, 'B'); L.set(c + 6, 7, '?'); L.row(c + 8, c + 10, 8, 'o'); L.crab(c + 9); }],
-    [12, c => { L.crab(c + 2); L.crab(c + 6); L.gull(c + 9, 8); }],
-    [12, c => { L.col(c + 3, GY - 2, GY - 1, 'T'); L.col(c + 8, GY - 3, GY - 1, 'T'); L.crab(c + 5); }],
+    [16, c => { L.crab(c + 2); L.crab(c + 10); L.gull(c + 14, 8); }],
+    [16, c => { L.col(c + 3, GY - 2, GY - 1, 'T'); L.col(c + 9, GY - 3, GY - 1, 'T'); L.crab(c + 14); }],
     [16, c => { L.row(c + 2, c + 9, 10, '='); L.row(c + 11, c + 14, 8, '='); L.row(c + 12, c + 13, 7, 'o'); L.gull(c + 8, 6); }],
-    [12, c => { L.row(c + 2, c + 9, 9, 'B'); L.set(c + 4, 9, '?'); L.set(c + 7, 9, '?'); L.set(c + 6, 5, '?'); L.crab(c + 5); }],
+    [15, c => { L.row(c + 2, c + 9, 9, 'B'); L.set(c + 4, 9, '?'); L.set(c + 7, 9, '?'); L.set(c + 6, 5, '?'); L.crab(c + 13); }],
     [14, c => { L.row(c + 2, c + 11, 10, '='); L.row(c + 3, c + 10, 9, 'o', 3); L.gull(c + 6, 7); L.gull(c + 11, 6); }],
   ];
   let c = 6, last = -1;
@@ -117,8 +118,7 @@ PP.draftLevel = (seed, opts = {}) => {
     let i; do { i = Math.floor(rnd() * chunks.length); } while (i === last);
     last = i; const [w, fn] = chunks[i];
     if (c + w > end) break;
-    fn(c); c += w;
-    if (boss && rnd() < 0.5) L.crab(c - 1);
+    fn(c); c += w + chunkGap;
   }
   // final stairs (W-31..W-24), runway, flag at W-16, shop at W-11..W-5 — same spacing as skate 1-1
   L.stairs(W - 31, 8);

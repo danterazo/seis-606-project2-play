@@ -6,12 +6,12 @@ Cross-references: `../specs/001-pier-pressure-expansion/spec.md`, `contract.md`,
 
 ## 1. What exists today (v0.2.0-dev)
 
-- The v1 game (one level, "Sunset Boardwalk") is ported **verbatim** — same physics constants,
-  same tile semantics, same scoring — into a data-driven engine.
-- 4 worlds × 5 levels + 1 pending wakeboarding slot = 21 level slots. Three are hand-authored
-  (skate 1-1, skate 1-2 Venice, surf 2-1 Waimea); the other 18 are **procedural drafts**
-  (`PP.draftLevel(seed)`) so the whole game is playable end-to-end and the GOAT ending can be
-  tested. Drafts are labeled `DRAFT LAYOUT` in the HUD and in the level select.
+- The v1 game (one level, "Sunset Boardwalk") keeps the same jump/speed envelope, tile semantics,
+  and scoring in a data-driven engine. Ground braking is intentionally quicker so the rider can
+  stop cleanly around the expansion's denser obstacle clusters.
+- 4 worlds × 5 active levels + 1 pending wakeboarding slot = 21 authored level slots. Every active
+  course has a stable, spot-specific line; the hidden wakeboarding slot is ready but not part of the
+  four-world release until accepted. The old procedural builders remain only as authoring aids.
 - Level direction: a level can run right→left (`dir: -1`). Levels are always authored
   left→right and mirrored at build time, so authoring is one mental model.
 - Themes: per-world palette, sky, water/snow/dirt floor, enemy and hazard skins, backdrop type,
@@ -47,16 +47,17 @@ become the GOAT." so the player knows what's left.
 ## 3. Level bible
 
 Directions: ◀ = runs right-to-left. Landmarks are the silhouettes drawn on the far parallax
-layer at the given fraction of the level (`worlds.js`). "Draft" = procedural layout to replace.
+layer at the given fraction of the level (`worlds.js`). "Draft" is reserved for future unfinished
+layouts; no current level slot uses it.
 
 ### World 1 · PIER (skateboarding) — `skateboarding-0N`
 | # | Level | Modeled on | Landmarks | Status |
 | --- | --- | --- | --- | --- |
 | 1-1 | Sunset Boardwalk | the v1 pier | ferris wheel + coaster (×2) | **authored (v1)** |
 | 1-2 | Venice Beach | Venice Skatepark on the sand | lifeguard tower, bowl, pier | **authored** — three "bowls" (deck dips), long boardwalk rail |
-| 1-3 | Embarcadero | EMB, San Francisco | Bay Bridge, Ferry Building clock tower | draft — idea: ledges and the famous gap; brick-colored blocks |
-| 1-4 | Love Park | JFK Plaza, Philadelphia | LOVE sign, City Hall tower | draft — idea: fountain gap in the middle, granite ledges everywhere |
-| 1-5 | Burnside (boss) | Burnside Skatepark, Portland | Burnside Bridge, two bowls | draft — idea: level is *under* the bridge, bridge pillars as tall crate stacks |
+| 1-3 | Embarcadero | EMB, San Francisco | Bay Bridge, Ferry Building clock tower | **authored** — plaza ledges, fountain and bridge gaps |
+| 1-4 | Love Park | JFK Plaza, Philadelphia | LOVE sign, City Hall tower | **authored** — granite plaza, fountain line, symmetric transfers |
+| 1-5 | Burnside (boss) | Burnside Skatepark, Portland | Burnside Bridge, two bowls | **authored** — bowls, pillars, rails, and tight bridge exits |
 
 ### World 2 · WAVE (surfing) — `surfing-0N`
 "If Mario levels were on a wave." Floor = whitewater, rails = foam lines, kickers = the lip,
@@ -64,10 +65,10 @@ hazards = buoys, ground enemy = jellyfish, flyer = pelican.
 | # | Level | Modeled on | Dir | Landmarks | Status |
 | --- | --- | --- | --- | --- | --- |
 | 2-1 | Waimea Bay | Waimea, North Shore Oʻahu | ◀ | Jump Rock, lifeguard tower, green valley ridge | **authored** — big open sections, tall lips (size, not technicality) |
-| 2-2 | Pipeline | Banzai Pipeline | ◀ | tower, ridge | draft — idea: tight, fast, low ceiling of crates = the barrel |
-| 2-3 | The Wedge | Newport Beach, CA | ▶ | the jetty, Balboa Pier | draft — idea: short level, one huge kicker = the wedge peak |
-| 2-4 | Mavericks | Pillar Point, **Half Moon Bay**, CA | ▶ | Pillar Point cliff + radar dome | draft — idea: cold palette variant, long drop-ins |
-| 2-5 | Nazaré (boss) | Praia do Norte, Portugal | ▶ | cliff, lighthouse (Forte de São Miguel), fort | draft — idea: longest level; *future:* direction flips mid-level when the peak shifts |
+| 2-2 | Pipeline | Banzai Pipeline | ◀ | tower, ridge | **authored** — low barrel roof, tight exits, double lips |
+| 2-3 | The Wedge | Newport Beach, CA | ▶ | the jetty, Balboa Pier | **authored** — short peak with one oversized launch |
+| 2-4 | Mavericks | Pillar Point, **Half Moon Bay**, CA | ▶ | Pillar Point cliff + radar dome | **authored** — long drop-ins, two cliff shelves |
+| 2-5 | Nazaré (boss) | Praia do Norte, Portugal | ▶ | cliff, lighthouse (Forte de São Miguel), fort | **authored** — three build-ups and major lips toward the fort |
 
 Direction note: Waimea and Pipeline are lefts (your call, and correct). The Wedge and Mavericks
 are ridden mostly as rights, so they run ▶. Nazaré is an A-frame peak; I made the boss run ▶
@@ -101,7 +102,7 @@ fence; ground enemy marmot, flyer raven; snow falls in the backdrop. ROOK wears 
 | --- | --- | --- | --- | --- |
 | 3-1 | Heavenly | High Roller Park, South Lake Tahoe | lake (Ridge Run view), peak, gondola, lake, lodge tower | **authored** — the park level; see line map |
 | 3-2 | Olympic Valley | Palisades Tahoe (formerly Squaw Valley) | Granite Chief peak, the Palisades cliff, peak, tram, village tower | **authored** — Granite Chief → the Palisades → KT-22; see line map |
-| 3-3 | Vail | Back Bowls | two peaks, Vail Village clock tower | trail draft (34) |
+| 3-3 | Vail | Back Bowls | two peaks, Vail Village clock tower | **authored** — broad open bowls, glades, fences, road gap |
 | 3-4 | Jackson Hole | Rendezvous Mountain / Corbet's | red tram, Tetons, cliff, village clock tower | **authored** — see line map |
 | 3-5 | Alaska (boss) | Chugach Range | heli (start + LZ), spines | **authored** — heli drop, no checkpoint |
 
@@ -218,7 +219,7 @@ a gap. Named features fire a callout and combo points when cleared airborne (`L.
 callout when entered (`L.zone`). Ground renders as sandstone strata with cliff faces; drop
 landings get a sandbag wall (`S` tile). Physics is unchanged — only the shape of the dirt.
 
-Freeride vocabulary used by the chunk generator (`PP.draftTrail`) and the Virgin line:
+Freeride vocabulary shared by authored trail levels and the old `PP.draftTrail` authoring aid:
 
 | Feature | Shape in tiles | Points | Real-world reference |
 | --- | --- | --- | --- |
@@ -240,10 +241,10 @@ exactly how Rampage judging works (line difficulty, tricks, fluidity, amplitude)
 
 | # | Level | Modeled on | Landmarks | Status |
 | --- | --- | --- | --- | --- |
-| 4-1 | Whistler | Whistler Bike Park, BC | gondola, peak | trail draft (rollers/berms feel) |
-| 4-2 | Moab | Slickrock, UT | sandstone arch, mesa | trail draft |
-| 4-3 | Fort William | Nevis Range, Scotland | Ben Nevis, gondola | trail draft |
-| 4-4 | Leogang | Saalfelden Leogang, Austria | peak, gondola | trail draft |
+| 4-1 | Whistler | Whistler Bike Park, BC | gondola, peak | **authored** — rhythmic rollers, berms, tabletops |
+| 4-2 | Moab | Slickrock, UT | sandstone arch, mesa | **authored** — slab drops, step-ups, canyon line |
+| 4-3 | Fort William | Nevis Range, Scotland | Ben Nevis, gondola | **authored** — steep rock/race descent |
+| 4-4 | Leogang | Saalfelden Leogang, Austria | peak, gondola | **authored** — repeated hips, tables, hero sender |
 | 4-5 | **Virgin** (final boss) | Rampage site, Virgin, UT | mesa, heli, cliff, judges tower, mesa | **authored** — see line map |
 
 **Virgin line map (4-5), summit → base, 200 columns × 38 rows, daylight `virgin` theme:**
@@ -329,8 +330,9 @@ the backend; team sign-off on scope/IP first.
 
 ### World 5 · LAKE (wakeboarding) — PENDING
 `spec.md` FR-001 lists five worlds; the storyline Dante OK'd by text (2026-11-07) has four.
-Kept as a one-level data slot (`wakeboarding-01`, Orlando cable park) hidden behind
-`PP.FLAGS.showPendingWorlds`. Deciding is a one-line change in `worlds.js` plus a spec edit.
+Kept as one authored cable-park line (`wakeboarding-01`, Orlando) hidden behind
+`PP.FLAGS.showPendingWorlds`. It is playable but excluded from release selection/results while
+pending. Deciding is a one-line world-visibility change in `worlds.js` plus a spec edit.
 
 ## 4. Authoring a level
 
@@ -348,10 +350,29 @@ PP.LEVELS['surfing-02'] = () => {
   return L.finish(220, 101, 225).start(3);   // flag col, checkpoint col, shop col
 };
 ```
-Always author left→right; set `dir: -1` in `worlds.js` and the engine mirrors it. Keep gaps ≤ 4
-tiles without a kicker, ≤ 5 with one. Leave ≥ 7 clear columns between the top of the final
-stairs and the flag (the clear sequence walks the player to the shop). Then remove `draft: true`
-from the manifest entry.
+Always author left→right; set `dir: -1` in `worlds.js` and the engine mirrors it. Keep gaps ≤ 6 for
+a full-speed normal jump, and never exceed 7 tiles with a correctly placed kicker. Leave ≥ 7 clear
+columns between the top of the final
+stairs and the flag (the clear sequence walks the player to the shop). Do not reuse another level's
+full geometry; give the course its own named feature sequence and recovery rhythm. Then omit
+`draft: true` from the manifest entry.
+
+The legacy procedural platformer aid leaves three empty columns between chunks. Authored courses
+must preserve comparable recovery space, and any deliberately close objects need to read as one
+challenge rather than accidental clutter.
+
+`index.html` loads `core.js`, `themes.js`, the world builder files, then `worlds.js`. A builder
+adds an id-to-function entry in `PP.LEVELS`; the world manifest owns the stable `PP.WORLDS` id,
+name, direction, draft state, and landmarks. `PP.buildLevel(world, level)` looks up the builder by
+id, calls it to get the authored left-to-right layout, runs it through `PP.finishLevel`, and
+attaches the runtime metadata/theme. `finishLevel` mirrors the grid, entities, terrain height map,
+features, start/checkpoint/flag/shop, and all directional column data for `dir: -1`.
+
+Keep `dir` as the single source of truth. Do not pre-mirror a level builder, enemy, or landmark.
+The renderer mirrors landmark artwork as well as landmark position, aligns ambient drift and
+background vehicles with the level direction, and faces airborne enemies toward their current
+velocity. This keeps a left-breaking wave authored exactly like a right-breaking level while the
+entire runtime scene travels consistently.
 
 ## 5. Open gameplay decisions (my recommendations, for the team discussion)
 
@@ -384,11 +405,8 @@ commits to none.
 
 ## 6. Known gaps / next work
 
-- Hand-author the 18 draft levels (biggest chunk; ~40 lines of DSL each).
 - Partner skin + graphics-kit props for World 4 once assets/permission exist (see EMBED.md §3).
 - Nazaré mid-level direction flip (needs a `segments` concept; not trivial, boss-only).
-- Hand-author 4-1..4-4 as trails (the generator is a stopgap; Whistler especially wants real berms/rollers).
-- Hand-author 3-3 Vail and 4-1..4-4 (the generator is a stopgap).
 - Account flow UI (sign-in button, name on the HUD) once Dante picks the provider.
 - Leaderboard and "my results" screens — `api.js` already has the calls.
 - Sound: per-world ambience; the v1 chip SFX are shared.

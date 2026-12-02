@@ -1,6 +1,6 @@
-/* Pier Pressure — engine: game state, physics, flow. Physics constants are IDENTICAL to v1 and
-   identical across worlds (spec FR-003). Direction (`level.dir`) only changes start side, camera
-   lead, kicker/flag/shop orientation. */
+/* Pier Pressure — engine: game state, physics, flow. The v1 jump/speed envelope is shared across
+   worlds, with responsive ground braking for tight obstacle placement. Direction (`level.dir`)
+   changes the authored-side mapping, camera lead, entity travel, and directional artwork. */
 (() => {
 const PP = window.PP, { TS, VW, VH, SOLID } = PP.C;
 const rows = () => G.level.rows;            // per-level height (15 for platformer levels, taller for trails)
@@ -14,8 +14,8 @@ const G = PP.G = {
 };
 G.skin = G.save.skin || 'rook';
 
-/* ---------- audio (unchanged from v1) ---------- */
-let ac = null, muted = false;
+/* ---------- audio: v1 effects with a configurable local/default mute ---------- */
+let ac = null, muted = PP.AUDIO_DEFAULT === false;
 function initAudio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { ac = null; } } if (ac && ac.state === 'suspended') ac.resume().catch(() => {}); }
 function tone(f1, f2, dur, type = 'square', vol = 0.06, delay = 0) {
   if (!ac || muted) return;
@@ -34,7 +34,11 @@ const sfx = {
 };
 const muteBtn = document.getElementById('mute');
 function toggleMute() { muted = !muted; if (muteBtn) { muteBtn.textContent = 'Sound: ' + (muted ? 'off' : 'on'); muteBtn.setAttribute('aria-pressed', String(muted)); } }
-if (muteBtn) muteBtn.addEventListener('click', () => { initAudio(); toggleMute(); muteBtn.blur(); });
+if (muteBtn) {
+  muteBtn.textContent = 'Sound: ' + (muted ? 'off' : 'on');
+  muteBtn.setAttribute('aria-pressed', String(muted));
+  muteBtn.addEventListener('click', () => { const ready = !!ac; initAudio(); if (ready || muted) toggleMute(); muteBtn.blur(); });
+}
 I.onFirst(initAudio);
 
 /* ---------- level loading ---------- */
@@ -141,7 +145,7 @@ function stepPlayer(inp) {
   if (p.onRail) { p.vx = p.facing * Math.max(Math.abs(p.vx), 2.3); }
   else { const acc = p.onGround ? 0.13 : 0.09;
     if (dir) { p.vx += dir * acc; if (p.onGround && Math.sign(p.vx) !== dir) p.vx += dir * 0.15; p.facing = dir; }
-    else if (p.onGround && !slope) { p.vx *= 0.975; if (Math.abs(p.vx) < 0.04) p.vx = 0; }
+    else if (p.onGround && !slope) { p.vx *= 0.86; if (Math.abs(p.vx) < 0.04) p.vx = 0; }
     if (slope) p.vx += slope;
     if (onSlope && p.onGround && p.vx * downDir < -1.2 * Math.min(1, Math.abs(grad) * 2)) p.vx = -1.2 * Math.min(1, Math.abs(grad) * 2) * downDir;   // edge uphill slowly, never ride up a steep face
     p.vx = Math.max(-vmax, Math.min(vmax, p.vx)); }

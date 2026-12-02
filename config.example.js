@@ -1,9 +1,9 @@
-/* Pier Pressure — deployment config. Copy to config.js (git-ignored) and edit.
+/* Pier Pressure — deployment config. `make run` copies this to the git-ignored config.js when needed.
    Loaded after the game modules and before engine.js, so anything set here is live at boot. */
 
 /* Supabase uses GitHub OAuth with a public project URL and publishable key.
    These two values are safe in browser code; never add a service-role secret.
-   Local/static previews remain guest-only until this file is copied to config.js. */
+   Local/static previews remain guest-only while the example is unchanged. */
 // PP.SUPABASE_CONFIG = {
 //   url: 'https://your-project-ref.supabase.co',
 //   publishableKey: 'sb_publishable_your-public-key',
@@ -18,3 +18,6 @@
 /* Flags */
 // PP.FLAGS.skipStory = true;
 // PP.FLAGS.showPendingWorlds = true;
+
+/* `make run` appends the generated PP.AUDIO_DEFAULT / PP.MUSIC_DEFAULT values from .silence.
+   Do not add the generated block here; it belongs only to the ignored local config.js. */

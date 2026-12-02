@@ -1,12 +1,82 @@
-/* World 4 — Mountain biking. Height-map TRAIL levels (PP.Trail): continuous pitched dirt, the bike
-   is pulled by the gradient under it. 4-1..4-4 are generator drafts; 4-5 Virgin is hand-authored. */
+/* World 4 — Mountain biking. Authored height-map TRAIL levels (PP.Trail): continuous pitched dirt,
+   the bike is pulled by the gradient under it, and every course has a distinct downhill profile. */
 (() => {
 const PP = window.PP;
 PP.LEVELS = PP.LEVELS || {};
-PP.LEVELS['mountain-biking-01'] = () => PP.draftTrail(4101, { W: 230, rows: 36 }); // Whistler
-PP.LEVELS['mountain-biking-02'] = () => PP.draftTrail(4102, { W: 236, rows: 36 }); // Moab
-PP.LEVELS['mountain-biking-03'] = () => PP.draftTrail(4103, { W: 240, rows: 38 }); // Fort William
-PP.LEVELS['mountain-biking-04'] = () => PP.draftTrail(4104, { W: 244, rows: 38 }); // Leogang
+
+/* 4-1 Whistler — a rhythmic bike-park line: mellow rollers, tabletops, berm benches, and flow jumps. */
+PP.LEVELS['mountain-biking-01'] = () => {
+  const T = PP.Trail(230, 36, 4);
+  T.flat(7); T.zone('Top of the World', -4);
+  for (let i = 0; i < 4; i++) { T.run(3, 0.34); T.run(3, -0.04); }                  // linked berm rollers
+  T.zone('Crank It Up'); T.run(6, 0.12);
+  T.kick(); T.feature('Tabletop', 250, -1, 3); T.coins(0, 3, 4); T.gap(3); T.run(9, 0.16);
+  T.flat(5); T.crab(2); T.hazard(-2, 1);
+  T.run(5, 0.2); T.kick(); T.feature('A-Line Step-Down', 350, -1, 3); T.coins(0, 3, 5); T.gap(3); T.drop(2); T.run(8, 0.2);
+  T.zone('Berm Garden'); T.run(12, 0.1); T.crab(4);
+  for (let i = 0; i < 3; i++) { T.run(2, 0.45); T.run(3, 0.05); }
+  T.kick(); T.feature('Ninja Cougar Gap', 500, -1, 5); T.coins(0, 5, 6); T.gap(5); T.drop(1); T.run(9, 0.18);
+  T.checkpoint(-7);
+  T.zone('Crankworx Zone'); T.run(8, 0.12); T.gull(-4, 6);
+  T.run(4, 0.2); T.kick(); T.feature('Dirt Merchant Hip', 350, -1, 3); T.coins(0, 3, 5); T.gap(3); T.run(8, 0.18);
+  T.zone('Village Run-out', 6); T.crab(12); T.hazard(18, 1);
+  return T.finish().start(2);
+};
+
+/* 4-2 Moab — slower technical sandstone: slab drops, short step-ups, and a broad canyon gap. */
+PP.LEVELS['mountain-biking-02'] = () => {
+  const T = PP.Trail(236, 38, 4);
+  T.flat(7); T.zone('Slickrock Shelf', -4);
+  T.run(9, 0.22); T.hazard(4, 1);
+  T.feature('Shelf Drop', 150, -1, 1); T.drop(2); T.bags(0, 2); T.run(7, 0.18);
+  T.kick(); T.feature('Sandstone Step-Up', 300, -1, 2); T.coins(0, 2, 4); T.gap(2); T.drop(-3); T.run(9, 0.16);
+  T.zone('Porcupine Rim'); T.run(12, 0.1); T.crab(4); T.gull(-5, 5);
+  T.run(5, 0.22); T.hazard(2, 2); T.crab(5);
+  T.kick(); T.feature('Mesa Step-Down', 400, -1, 3); T.coins(0, 3, 6); T.gap(3); T.drop(4); T.bags(0, 2); T.run(8, 0.22);
+  T.zone('Arch Line'); T.run(10, 0.08);
+  T.kick(); T.feature('Canyon Overlook', 700, -1, 6); T.coins(0, 6, 7); T.gap(6); T.drop(2); T.run(11, 0.18);
+  T.checkpoint(-8);
+  T.zone('Fins'); for (let i = 0; i < 3; i++) { T.run(3, 0.5); T.run(2, -0.15); }
+  T.run(4, 0.2); T.kick(); T.feature('Needle Hip', 350, -1, 3); T.coins(0, 3, 5); T.gap(3); T.run(9, 0.16);
+  T.zone('Slickrock Exit', 7); T.crab(11); T.hazard(17, 1);
+  return T.finish().start(2);
+};
+
+/* 4-3 Fort William — a steep, rocky race track with mandatory drops and little flat recovery. */
+PP.LEVELS['mountain-biking-03'] = () => {
+  const T = PP.Trail(240, 44, 4);
+  T.flat(6); T.zone('Nevis Start', -4);
+  T.run(10, 0.28); T.hazard(5, 2); T.crab(8);
+  T.feature('Woodland Drop', 300, -1, 1); T.drop(4); T.bags(0, 2); T.run(7, 0.28);
+  T.zone('Motorway'); T.run(12, 0.16); T.gull(-5, 5);
+  for (let i = 0; i < 3; i++) { T.run(2, 0.7); T.run(3, 0.08); }                    // wet, steep rock sections
+  T.run(5, 0.2); T.hazard(2, 2); T.hazard(4, 1);
+  T.kick(); T.feature('Rock Garden Step', 350, -1, 3); T.coins(0, 3, 6); T.gap(3); T.drop(3); T.bags(0, 2); T.run(8, 0.24);
+  T.checkpoint();
+  T.zone('Aonach Mor'); T.run(14, 0.1); T.crab(6);
+  T.run(4, 0.3); T.feature('Ben Nevis Drop', 650, -1, 1); T.drop(5); T.bags(0, 2); T.run(8, 0.25);
+  T.kick(); T.feature('Road Gap', 600, -1, 5); T.coins(0, 5, 7); T.gap(5); T.drop(2); T.run(10, 0.22);
+  T.zone('Finish Chute'); T.run(9, 0.55); T.crab(-3); T.hazard(6, 1);
+  return T.finish().start(2);
+};
+
+/* 4-4 Leogang — a bike-park finale of repeated hips, tabletops, and a big final sender. */
+PP.LEVELS['mountain-biking-04'] = () => {
+  const T = PP.Trail(244, 40, 4);
+  T.flat(7); T.zone('Asitz Start', -4);
+  T.run(8, 0.12);
+  T.kick(); T.feature('Opening Hip', 300, -1, 3); T.coins(0, 3, 5); T.gap(3); T.run(8, 0.18);
+  T.kick(); T.feature('Table One', 350, -1, 4); T.coins(0, 4, 5); T.gap(4); T.drop(1); T.run(8, 0.16);
+  T.zone('Line One'); T.run(10, 0.1); T.gull(-5, 6);
+  for (let i = 0; i < 3; i++) { T.run(2, 0.42); T.run(3, 0.04); }
+  T.kick(); T.feature('Table Two', 400, -1, 5); T.coins(0, 5, 6); T.gap(5); T.run(9, 0.18);
+  T.checkpoint();
+  T.zone('Mittertörl Wallride'); T.run(12, 0.08); T.hazard(5, 1); T.crab(8);
+  T.run(4, 0.2); T.kick(); T.feature('Alpine Step-Up', 300, -1, 2); T.coins(0, 2, 4); T.gap(2); T.drop(-3); T.run(9, 0.15);
+  T.kick(); T.feature('Hero Sender', 700, -1, 6); T.coins(0, 6, 7); T.gap(6); T.drop(2); T.run(10, 0.2);
+  T.zone('Bikepark Finish', 6); T.crab(12); T.hazard(18, 1);
+  return T.finish().start(2);
+};
 
 /* 4-5 Virgin, Utah — the final boss. One Rampage-style line, top to bottom:
    Start Hut → Ridgeline → Entrance Chute → Step-Down onto a sandbag wall → rollers → The Sender

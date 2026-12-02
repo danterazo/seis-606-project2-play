@@ -1,13 +1,11 @@
 /* World 3 — Snowboarding. Height-map TRAIL levels: the ground is a continuous line of varying
    pitch (PP.Trail). Gravity pulls the rider by the gradient under him; benches are gentle, chutes
-   are steep, drops are vertical faces. Snow vocabulary: Spine, Couloir, Cliff Drop, Road Gap,
-   Step-Down onto packed-snow blocks, Step-Up, Hip. 3-3 Vail is a generator draft; the rest are
-   hand-authored. Gradients are rows per column: 0.15 ≈ 8°, 0.5 ≈ 27°, 1.0 = 45°. */
+   are steep, drops are vertical faces. Every resort has an authored line. Snow vocabulary: Spine,
+   Couloir, Cliff Drop, Road Gap, Step-Down onto packed-snow blocks, Step-Up, Hip. Gradients are
+   rows per column: 0.15 ≈ 8°, 0.5 ≈ 27°, 1.0 = 45°. */
 (() => {
 const PP = window.PP;
 PP.LEVELS = PP.LEVELS || {};
-const SNOW = { 'Start Hut': 'Start Gate', Ridgeline: 'Spine', Chute: 'Couloir', 'Flat Drop': 'Cliff Drop', 'Canyon Gap': 'Road Gap', 'Finish Corral': 'Finish' };
-PP.LEVELS['snowboarding-03'] = () => PP.draftTrail(3103, { W: 240, rows: 36, names: SNOW }); // Vail Back Bowls
 
 /* 3-1 Heavenly — the PARK level. Sky Express and Ridge Run, then High Roller Park (55- and 65-foot
    booters, tire stacks, jib line, the pipe), the terraced South Shore Soldiers park, the Jackpot
@@ -52,6 +50,27 @@ PP.LEVELS['snowboarding-02'] = () => {
   T.zone("Moseley's"); T.run(3, 0.5); T.run(3, 0.1); T.crab(-1);
   T.run(6, 0.15); T.feature('Mountain Run', 100, -1, 1); T.drop(1); T.run(6, 0.1);
   T.zone('Olympic Valley', 8); T.crab(16); T.hazard(24, 1); T.crab(34);
+  return T.finish().start(2);
+};
+
+/* 3-3 Vail — broad Back Bowls rather than a terrain-park line: long fall-line faces, open rollers,
+   snow-fence slaloms, a road gap, and a final village run-out. */
+PP.LEVELS['snowboarding-03'] = () => {
+  const T = PP.Trail(240, 40, 4);
+  T.flat(7); T.zone('Blue Sky Basin', -4);
+  T.run(14, 0.16); T.gull(-7, 5);
+  T.zone('Champagne Glade'); for (let i = 0; i < 4; i++) { T.run(2, 0.38); T.run(2, 0.06); }
+  T.kick(); T.feature('Glade Step-Down', 300, -1, 3); T.coins(0, 3, 5); T.gap(3); T.drop(1); T.run(8, 0.18);
+  T.zone('China Bowl'); T.run(16, 0.12); T.hazard(7, 1); T.crab(11);
+  T.zone('Sun Down Bowl'); T.run(14, 0.36); T.gull(-6, 6);
+  T.flat(6); T.hazard(2, 2); T.crab(5);
+  T.run(5, 0.2); T.kick(); T.feature('Back Bowls Step-Up', 300, -1, 2); T.coins(0, 2, 4); T.gap(2); T.drop(-3); T.run(9, 0.15);
+  T.checkpoint();
+  T.zone('Siberia Bowl'); T.run(14, 0.1); T.gull(-5, 4);
+  T.zone('Cliff Line'); T.run(3, 0.2); T.feature('Riva Cliff', 350, -1, 1); T.drop(4); T.bags(0, 2); T.run(8, 0.24);
+  T.run(8, 0.18); T.hazard(3, 1); T.crab(6);
+  T.kick(); T.feature('Back Bowls Road Gap', 650, -1, 6); T.coins(0, 6, 6); T.gap(6); T.drop(2); T.run(9, 0.2);
+  T.zone('Vail Village', 8); T.crab(13); T.hazard(20, 1);
   return T.finish().start(2);
 };
 

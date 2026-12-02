@@ -1,5 +1,5 @@
-/* World 1 — Skateboarding. Each level is a function returning a PP.Level (authored left→right).
-   `PP.LEVELS[id]` is read by worlds.js. Drafts use PP.draftLevel(seed) and are tagged in the HUD. */
+/* World 1 — Skateboarding. Each level returns an authored PP.Level from left to right.
+   `PP.LEVELS[id]` is read by worlds.js. */
 (() => {
 const PP = window.PP, { GY } = PP.C;
 PP.LEVELS = PP.LEVELS || {};
@@ -100,8 +100,73 @@ PP.LEVELS['skateboarding-02'] = () => {
   return L.finish(224, 104, 229).start(3);
 };
 
-/* 1-3 Embarcadero (SF), 1-4 Love Park (Philly), 1-5 Burnside (Portland, boss) — DRAFT layouts. */
-PP.LEVELS['skateboarding-03'] = () => PP.draftLevel(1103, { W: 240 });
-PP.LEVELS['skateboarding-04'] = () => PP.draftLevel(1104, { W: 248 });
-PP.LEVELS['skateboarding-05'] = () => PP.draftLevel(1105, { W: 300, boss: true });
+/* 1-3 Embarcadero — street-plaza ledges, the EMB fountain gap, and a transfer line toward the bay. */
+PP.LEVELS['skateboarding-03'] = () => {
+  const L = PP.Level(240); L.ground(0, 239);
+  L.zone('Ferry Building', 4); L.row(8, 11, 9, 'o');
+  L.row(15, 22, 9, 'B').set(17, 9, '?').set(21, 9, '?'); L.crab(26);
+  L.zone('Embarcadero Ledge', 30); L.row(30, 44, 10, '=').row(31, 43, 9, 'o', 3);
+  L.row(49, 53, 8, 'B').set(51, 8, '?'); L.crab(58);
+  L.gull(62, 6); L.kicker(67); L.feature('Fountain Gap', 67, 73, 350); L.hole(69, 73);
+  L.row(69, 73, 6, 'o', 1);
+  L.zone('Hubba Landing', 78); L.row(78, 91, 9, '=').row(79, 90, 8, 'o', 3);
+  L.ground(96, 108, GY - 2); L.row(98, 101, 8, 'B').set(100, 7, '?'); L.crab(105);
+  L.zone('Bay Bridge Run-Up', 112); L.kicker(112); L.feature('Bridge Gap', 112, 118, 500); L.hole(114, 118);
+  L.row(114, 118, 5, 'o');
+  L.row(121, 130, 8, '=').row(122, 129, 7, 'o', 2); L.gull(128, 5);
+  L.col(136, GY - 2, GY - 1, 'T'); L.crab(141); L.col(146, GY - 3, GY - 1, 'T');
+  L.zone('Clocktower Line', 152); L.row(152, 160, 9, 'B').set(154, 9, '?').set(158, 9, '?');
+  L.row(164, 178, 10, '=').row(165, 177, 9, 'o', 3); L.gull(172, 7);
+  L.kicker(183); L.hole(185, 188); L.row(185, 188, 8, 'o');
+  L.crab(194); L.row(198, 204, 8, '=').row(199, 203, 7, 'o');
+  for (let i = 0; i < 8; i++) L.col(209 + i, GY - 1 - i, GY - 1, 'B');
+  return L.finish(224, 117, 229).start(3);
+};
+
+/* 1-4 Love Park — broad plaza ledges, a symmetrical fountain line, and granite stair transfers. */
+PP.LEVELS['skateboarding-04'] = () => {
+  const L = PP.Level(248); L.ground(0, 247);
+  L.zone('JFK Plaza', 3); L.row(8, 13, 9, 'o');
+  L.row(16, 22, 9, 'B').row(25, 29, 8, 'B').set(28, 8, '?'); L.crab(33);
+  L.zone('North Ledge', 38); L.row(38, 50, 10, '=').row(39, 49, 9, 'o', 2);
+  L.row(55, 61, 8, 'B').set(58, 8, '?'); L.gull(65, 6);
+  L.ground(70, 80, GY + 1); L.row(70, 80, GY, 'o'); L.crab(75);
+  L.zone('Granite Steps', 85); L.stairs(85, 5);
+  L.row(92, 101, 7, '=').row(93, 100, 6, 'o', 2);
+  L.gull(99, 4);
+  L.zone('LOVE Fountain', 108); L.kicker(108); L.feature('Fountain Gap', 108, 115, 600); L.hole(110, 115);
+  L.row(110, 115, 5, 'o'); L.row(116, 124, 8, '=').row(117, 123, 7, 'o', 2);
+  L.row(129, 136, 9, 'B').set(131, 9, '?').set(135, 9, '?'); L.crab(141);
+  L.ground(146, 158, GY - 2); L.row(148, 157, 8, '='); L.gull(153, 5);
+  L.zone('South Ledge', 163); L.row(163, 178, 10, '=').row(164, 177, 9, 'o', 3);
+  L.col(183, GY - 2, GY - 1, 'T'); L.crab(188); L.col(193, GY - 3, GY - 1, 'T');
+  L.kicker(199); L.hole(201, 205); L.row(201, 205, 7, 'o');
+  L.row(208, 214, 8, '=').row(209, 213, 7, 'o'); L.gull(212, 5);
+  for (let i = 0; i < 8; i++) L.col(217 + i, GY - 1 - i, GY - 1, 'B');
+  return L.finish(232, 121, 237).start(3);
+};
+
+/* 1-5 Burnside — the boss line beneath the bridge: bowls, concrete pillars, rails, and tight exits. */
+PP.LEVELS['skateboarding-05'] = () => {
+  const L = PP.Level(300); L.ground(0, 299);
+  L.zone('West Bowl', 4); L.ground(10, 22, GY + 1); L.row(10, 22, GY, 'o'); L.crab(18);
+  L.row(27, 34, 10, '='); L.row(28, 33, 9, 'o', 2);
+  L.row(40, 47, 8, 'B').set(43, 8, '?'); L.gull(45, 5);
+  L.zone('Bridge Pillars', 56); for (const c of [56, 72]) { L.col(c, GY - 3, GY - 1, 'B'); L.col(c + 1, GY - 3, GY - 1, 'B'); }
+  L.row(59, 69, 8, '=').row(60, 68, 7, 'o', 3); L.crab(66);
+  L.kicker(79); L.feature('Pillar Gap', 79, 84, 500); L.hole(81, 84); L.row(81, 84, 6, 'o');
+  L.zone('Under Bridge Bowl', 89); L.ground(89, 104, GY + 2); L.row(89, 104, GY + 1, 'o'); L.crab(96);
+  L.row(108, 120, 9, '=').row(109, 119, 8, 'o', 3); L.gull(116, 6);
+  L.stairs(126, 6); L.row(134, 143, 7, '='); L.row(135, 142, 6, 'o', 2);
+  L.zone('Concrete Spine', 148); L.row(148, 156, 9, 'B').set(151, 9, '?').set(155, 9, '?'); L.crab(162);
+  L.kicker(169); L.feature('Spine Transfer', 169, 175, 700); L.hole(171, 175);
+  L.row(171, 175, 5, 'o'); L.row(178, 189, 8, '=').row(179, 188, 7, 'o', 3);
+  L.ground(195, 210, GY - 2); L.row(197, 202, 7, 'B').set(200, 7, '?'); L.crab(208);
+  L.zone('Final Pillar Line', 218); L.col(218, GY - 3, GY - 1, 'B'); L.col(226, GY - 3, GY - 1, 'B');
+  L.row(219, 225, 9, '='); L.kicker(233); L.hole(235, 239); L.row(235, 239, 7, 'o');
+  L.ground(245, 258, GY + 1); L.row(245, 258, GY, 'o'); L.crab(250).crab(258);
+  L.zone('Burnside Exit', 263); L.row(263, 276, 10, '=').row(264, 275, 9, 'o', 3); L.gull(270, 6);
+  for (let i = 0; i < 8; i++) L.col(269 + i, GY - 1 - i, GY - 1, 'B');
+  return L.finish(284, 187, 289).start(3);
+};
 })();

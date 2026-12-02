@@ -16,7 +16,7 @@
      PP.music.setLayers(n)                 0..3 live arrangement density (menus 1, play 2, boss 3)
      PP.music.setTempoScale(k)             1 = score tempo (hurry-up uses 1.1)
      PP.music.setPaused(bool) / setEnabled(bool)
-     PP.music.now()                        { id, variant } currently sounding */
+     PP.music.isEnabled() / now()          enabled state and { id, variant } currently sounding */
 (() => {
 const PP = window.PP;
 const NOTE = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
@@ -239,6 +239,7 @@ PP.music = {
   setTempoScale(k) { S.tempo = k || 1; },
   setPaused(p) { paused = !!p; if (ac && bus && S.track) fadeBus(paused || !enabled ? 0.0001 : 1, 0.1); },
   setEnabled(e) { enabled = !!e; if (ac && bus && S.track) fadeBus(enabled && !paused ? 1 : 0.0001, 0.1); },
+  isEnabled() { return enabled; },
   now() { return { id: S.id, variant: S.variant }; },
   /* Offline render of a track to an AudioBuffer (for previews / exporting WAVs from the console):
        PP.music.render('surfing', { variant: 2, seconds: 20, layers: 2 }).then(buf => ...) */
@@ -268,9 +269,21 @@ PP.music = {
    N = music on/off (saved). Mute-all follows the engine's Sound button state (M key or click), so music and
    effects can never disagree. Keys typed into form fields (e.g. the nickname box) are ignored. */
 const KEY = 'pier-pressure.music.v1';
-let musicOn = true, muteAll = false;
-try { musicOn = localStorage.getItem(KEY) !== 'off'; } catch (_) {}
+const localMode = location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname === '[::1]';
+const configuredDefault = PP.MUSIC_DEFAULT === undefined ? !localMode : PP.MUSIC_DEFAULT;
+let musicOn = !!configuredDefault, muteAll = false;
+try {
+  const saved = localStorage.getItem(KEY);
+  if (saved === 'off') musicOn = false;
+  else if (saved === 'on' && configuredDefault) musicOn = true;
+} catch (_) {}
+function setMusicOn(on) {
+  musicOn = !!on;
+  try { if (configuredDefault) localStorage.setItem(KEY, musicOn ? 'on' : 'off'); else localStorage.removeItem(KEY); } catch (_) {}
+  apply();
+}
 const apply = () => PP.music.setEnabled(musicOn && !muteAll);
+apply();
 function start() {
   if (!ac) { try { PP.music.init(new (window.AudioContext || window.webkitAudioContext)()); apply(); } catch (_) { return; } }
   if (ac.state === 'suspended') ac.resume().catch(() => {});
@@ -280,7 +293,7 @@ addEventListener('keydown', e => {
   if (typing(e.target)) return;
   start();
   if (e.repeat) return;
-  if (e.code === 'KeyN') { musicOn = !musicOn; try { localStorage.setItem(KEY, musicOn ? 'on' : 'off'); } catch (_) {} apply(); }
+  if (e.code === 'KeyN') setMusicOn(!musicOn);
 }, true);
 addEventListener('pointerdown', () => { start(); }, true);
 /* Mute-all mirrors the engine's own state (it sets aria-pressed on #mute for both the M key and a click). */
