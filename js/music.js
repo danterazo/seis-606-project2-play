@@ -269,20 +269,24 @@ PP.music = {
    N = music on/off (saved). Mute-all follows the engine's Sound button state (M key or click), so music and
    effects can never disagree. Keys typed into form fields (e.g. the nickname box) are ignored. */
 const KEY = 'pier-pressure.music.v1';
-const localMode = location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname === '[::1]';
-const configuredDefault = PP.MUSIC_DEFAULT === undefined ? !localMode : PP.MUSIC_DEFAULT;
+const localMode = location.protocol === 'file:' ||
+  ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+const configuredDefault = PP.AUDIO_DEFAULT === undefined ? !localMode : PP.AUDIO_DEFAULT;
 let musicOn = !!configuredDefault, muteAll = false;
 try {
   const saved = localStorage.getItem(KEY);
   if (saved === 'off') musicOn = false;
   else if (saved === 'on' && configuredDefault) musicOn = true;
 } catch (_) {}
+const apply = () => PP.music.setEnabled(musicOn && !muteAll);
 function setMusicOn(on) {
   musicOn = !!on;
-  try { if (configuredDefault) localStorage.setItem(KEY, musicOn ? 'on' : 'off'); else localStorage.removeItem(KEY); } catch (_) {}
+  try {
+    if (configuredDefault) localStorage.setItem(KEY, musicOn ? 'on' : 'off');
+    else localStorage.removeItem(KEY);
+  } catch (_) {}
   apply();
 }
-const apply = () => PP.music.setEnabled(musicOn && !muteAll);
 apply();
 function start() {
   if (!ac) { try { PP.music.init(new (window.AudioContext || window.webkitAudioContext)()); apply(); } catch (_) { return; } }

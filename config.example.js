@@ -19,5 +19,5 @@
 // PP.FLAGS.skipStory = true;
 // PP.FLAGS.showPendingWorlds = true;
 
-/* `make run` appends the generated PP.AUDIO_DEFAULT / PP.MUSIC_DEFAULT values from .silence.
+/* `make run` appends the generated PP.AUDIO_DEFAULT value from .silence.
    Do not add the generated block here; it belongs only to the ignored local config.js. */

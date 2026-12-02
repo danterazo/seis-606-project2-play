@@ -16,7 +16,11 @@ G.skin = G.save.skin || 'rook';
 
 /* ---------- audio: v1 effects with a configurable local/default mute ---------- */
 let ac = null, muted = PP.AUDIO_DEFAULT === false;
-function initAudio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { ac = null; } } if (ac && ac.state === 'suspended') ac.resume().catch(() => {}); }
+function initAudio() {
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { ac = null; } }
+  if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+  return !!ac;
+}
 function tone(f1, f2, dur, type = 'square', vol = 0.06, delay = 0) {
   if (!ac || muted) return;
   const t = ac.currentTime + delay, o = ac.createOscillator(), gn = ac.createGain();
@@ -33,11 +37,22 @@ const sfx = {
   tick: () => tone(1200, 1200, 0.03, 'square', 0.02), menu: () => tone(880, 880, 0.04, 'square', 0.03), goat: () => [523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, i) => tone(f, f, 0.2, 'triangle', 0.06, i * 0.14)),
 };
 const muteBtn = document.getElementById('mute');
-function toggleMute() { muted = !muted; if (muteBtn) { muteBtn.textContent = 'Sound: ' + (muted ? 'off' : 'on'); muteBtn.setAttribute('aria-pressed', String(muted)); } }
+function setMuted(value) {
+  muted = !!value;
+  if (muteBtn) {
+    muteBtn.textContent = 'Sound: ' + (muted ? 'off' : 'on');
+    muteBtn.setAttribute('aria-pressed', String(muted));
+  }
+}
+function toggleMute() { setMuted(!muted); }
 if (muteBtn) {
-  muteBtn.textContent = 'Sound: ' + (muted ? 'off' : 'on');
-  muteBtn.setAttribute('aria-pressed', String(muted));
-  muteBtn.addEventListener('click', () => { const ready = !!ac; initAudio(); if (ready || muted) toggleMute(); muteBtn.blur(); });
+  setMuted(muted);
+  muteBtn.addEventListener('click', () => {
+    const wasReady = !!ac;
+    if (!initAudio()) return;
+    setMuted(wasReady ? !muted : false);
+    muteBtn.blur();
+  });
 }
 I.onFirst(initAudio);
 

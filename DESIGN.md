@@ -11,7 +11,7 @@ Cross-references: `../specs/001-pier-pressure-expansion/spec.md`, `contract.md`,
   stop cleanly around the expansion's denser obstacle clusters.
 - 4 worlds × 5 active levels + 1 pending wakeboarding slot = 21 authored level slots. Every active
   course has a stable, spot-specific line; the hidden wakeboarding slot is ready but not part of the
-  four-world release until accepted. The old procedural builders remain only as authoring aids.
+  four-world release until accepted.
 - Level direction: a level can run right→left (`dir: -1`). Levels are always authored
   left→right and mirrored at build time, so authoring is one mental model.
 - Themes: per-world palette, sky, water/snow/dirt floor, enemy and hazard skins, backdrop type,
@@ -219,7 +219,7 @@ a gap. Named features fire a callout and combo points when cleared airborne (`L.
 callout when entered (`L.zone`). Ground renders as sandstone strata with cliff faces; drop
 landings get a sandbag wall (`S` tile). Physics is unchanged — only the shape of the dirt.
 
-Freeride vocabulary shared by authored trail levels and the old `PP.draftTrail` authoring aid:
+Freeride vocabulary shared by authored trail levels:
 
 | Feature | Shape in tiles | Points | Real-world reference |
 | --- | --- | --- | --- |
@@ -357,8 +357,7 @@ stairs and the flag (the clear sequence walks the player to the shop). Do not re
 full geometry; give the course its own named feature sequence and recovery rhythm. Then omit
 `draft: true` from the manifest entry.
 
-The legacy procedural platformer aid leaves three empty columns between chunks. Authored courses
-must preserve comparable recovery space, and any deliberately close objects need to read as one
+Authored courses must preserve recovery space, and any deliberately close objects need to read as one
 challenge rather than accidental clutter.
 
 `index.html` loads `core.js`, `themes.js`, the world builder files, then `worlds.js`. A builder

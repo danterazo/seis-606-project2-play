@@ -1,4 +1,4 @@
-/* Pier Pressure — core: constants, RNG, save data, level DSL.
+/* Pier Pressure — core: constants, save data, and level DSL.
    Load order: core → themes → levels/* → worlds → story → api → input → render → engine.
    Everything hangs off window.PP so the game runs from file:// with no bundler. */
 window.PP = {};
@@ -13,12 +13,6 @@ PP.FLAGS = {
   unlockAll: false,        // every level selectable
   showPendingWorlds: false,// show worlds the team has not agreed on yet (wakeboarding)
   skipStory: false,
-};
-
-/* Deterministic RNG (xorshift32) so draft levels are identical for every player. */
-PP.rng = seed => {
-  let s = (seed >>> 0) || 1;
-  return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
 };
 
 /* Save data — localStorage only. The backend (contract.md) is the system of record once it exists;
@@ -88,44 +82,6 @@ PP.mirrorLevel = lvl => {
   };
 };
 
-/* Procedural draft level: stitches hand-made chunks until the target width is reached.
-   Every chunk is clearable with the shared physics (gaps ≤ 4 tiles without a kicker), and the
-   three-column inter-chunk gutter gives the rider room to brake or set up the next jump.
-   Drafts are tagged in the HUD so nobody mistakes them for finished level design. */
-PP.draftLevel = (seed, opts = {}) => {
-  const { GY } = PP.C;
-  const rnd = PP.rng(seed), W = opts.W || 232, chunkGap = 3;
-  const L = PP.Level(W); L.ground(0, W - 1);
-  const pick = a => a[Math.floor(rnd() * a.length)];
-  const chunks = [
-    // [width, fn(c)]
-    [10, c => { L.row(c + 2, c + 6, 9, 'o'); }],
-    [15, c => { L.set(c + 4, 9, '?'); L.row(c + 6, c + 8, 9, 'B'); L.set(c + 7, 5, '?'); L.crab(c + 13); }],
-    [9,  c => { L.hole(c + 3, c + 5); L.row(c + 3, c + 5, 8, 'o'); }],
-    [17, c => { L.row(c + 2, c + 11, 10, '='); L.row(c + 3, c + 10, 9, 'o', 2); L.crab(c + 15); }],
-    [12, c => { L.kicker(c + 2); L.hole(c + 4, c + 8); L.set(c + 4, 8, 'o'); L.set(c + 5, 7, 'o'); L.set(c + 6, 6, 'o'); L.set(c + 7, 7, 'o'); L.set(c + 8, 8, 'o'); }],
-    [12, c => { L.stairs(c + 2, 4); L.hole(c + 6, c + 9); L.row(c + 6, c + 10, 9, '='); L.row(c + 7, c + 9, 8, 'o', 2); }],
-    [14, c => { L.ground(c + 2, c + 11, GY - 2); L.set(c + 4, 7, '?'); L.set(c + 5, 7, 'B'); L.set(c + 6, 7, '?'); L.row(c + 8, c + 10, 8, 'o'); L.crab(c + 9); }],
-    [16, c => { L.crab(c + 2); L.crab(c + 10); L.gull(c + 14, 8); }],
-    [16, c => { L.col(c + 3, GY - 2, GY - 1, 'T'); L.col(c + 9, GY - 3, GY - 1, 'T'); L.crab(c + 14); }],
-    [16, c => { L.row(c + 2, c + 9, 10, '='); L.row(c + 11, c + 14, 8, '='); L.row(c + 12, c + 13, 7, 'o'); L.gull(c + 8, 6); }],
-    [15, c => { L.row(c + 2, c + 9, 9, 'B'); L.set(c + 4, 9, '?'); L.set(c + 7, 9, '?'); L.set(c + 6, 5, '?'); L.crab(c + 13); }],
-    [14, c => { L.row(c + 2, c + 11, 10, '='); L.row(c + 3, c + 10, 9, 'o', 3); L.gull(c + 6, 7); L.gull(c + 11, 6); }],
-  ];
-  let c = 6, last = -1;
-  const end = W - 24;
-  while (c < end) {
-    let i; do { i = Math.floor(rnd() * chunks.length); } while (i === last);
-    last = i; const [w, fn] = chunks[i];
-    if (c + w > end) break;
-    fn(c); c += w + chunkGap;
-  }
-  // final stairs (W-31..W-24), runway, flag at W-16, shop at W-11..W-5 — same spacing as skate 1-1
-  L.stairs(W - 31, 8);
-  L.finish(W - 16, Math.floor(W / 2), W - 11);
-  return L;
-};
-
 /* Mirror helper for authored levels plus finish bookkeeping. */
 PP.finishLevel = (L, dir) => {
   const out = { W: L.W, rows: L.rows || PP.C.ROWS, grid: L.grid, E: L.E, K: L.K, F: L.F || [], flats: L.flats || [], terrain: !!L.terrain, hm: L.hm, startC: L.startC, startDrop: L.startDrop || 0, flagC: L.flagC, checkC: L.checkC, shopC: L.shopC };
@@ -191,33 +147,4 @@ PP.Trail = function Trail(W, rows, startRow = 4) {
   return api;
 };
 
-/* Procedural trail on the height-map: random pitches, benches, rollers, drops, step-downs,
-   gaps with lower landings, step-ups. Seeded, so identical for every player. `names` renames
-   features per sport. */
-PP.draftTrail = (seed, opts = {}) => {
-  const rnd = PP.rng(seed), W = opts.W || 240, rows = opts.rows || 36, boss = !!opts.boss, N = opts.names || {};
-  const T = PP.Trail(W, rows, 4), nm = n => N[n] || n;
-  const floor = rows - 7, room = () => floor - T.h;
-  T.flat(6); T.zone(nm('Start Hut'), -4);
-  const chunks = [
-    [() => { T.run(8, 0.12 + rnd() * 0.15); if (rnd() < 0.5) T.crab(-4); }, 3],                                                      // mellow pitch
-    [() => { T.zone(nm('Chute')); T.run(6, 0.6 + rnd() * 0.4); }, 2],                                                                // steep pitch
-    [() => { for (let i = 0; i < 3; i++) { T.run(2, 0.5); T.run(2, -0.1); } }, 2],                                                    // rollers
-    [() => { T.flat(5); T.hazard(-3, 1 + (rnd() < 0.5 ? 1 : 0)); T.crab(-1); }, 2],                                                  // bench
-    [() => { const d = 3 + Math.floor(rnd() * 2); T.run(2, 0.2); T.feature(nm('Flat Drop'), 100 + d * 50, -1, 1); T.drop(d); T.bags(0, 2); T.run(6, 0.25); }, 2],
-    [() => { T.run(2, 0.2); T.kick(); T.feature(nm('Step-Down'), 300, -1, 3); const d = 3 + Math.floor(rnd() * 3); T.coins(0, 3, 4); T.gap(3); T.drop(d); T.bags(0, 2); T.run(6, 0.3); T.gull(-3, 5); }, 2],
-    [() => { T.run(2, 0.15); T.kick(); const n = 5 + Math.floor(rnd() * 2); T.feature(nm('Canyon Gap'), 500, -1, n); T.coins(0, n, 6); T.gap(n); T.drop(2); T.run(8, 0.2); }, 2],
-    [() => { T.run(2, 0.2); T.kick(); T.feature(nm('Step-Up'), 250, -1, 3); T.coins(0, 2, 3); T.gap(2); T.drop(-3); T.run(6, 0.15); }, 1],
-    [() => { T.zone(nm('Ridgeline')); T.run(8, 0.1); if (rnd() < 0.5) T.crab(-4); }, 2],
-  ];
-  const bag = []; chunks.forEach((ch, i) => { for (let k = 0; k < ch[1]; k++) bag.push(i); });
-  let last = -1;
-  while (T.c < W - 30) {
-    let i; do { i = bag[Math.floor(rnd() * bag.length)]; } while (i === last || (room() < 7 && [1, 4, 5, 6].includes(i)) || (room() > 14 && i === 7));
-    last = i; chunks[i][0](); if (boss && rnd() < 0.4) T.crab(-2);
-    if (T.h > floor) { /* clamp runaway descent */ }
-  }
-  T.zone(nm('Finish Corral'), 2); T.checkpoint(-Math.floor(T.c / 2));
-  return T.finish();
-};
 })();
