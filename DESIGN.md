@@ -19,6 +19,8 @@ Cross-references: `../specs/001-pier-pressure-expansion/spec.md`, `contract.md`,
 - Flow: title → story → world map → level select → (world intro) → play → clear → next level /
   world-clear card → … → GOAT ending → Golden Goat skin unlocked (New Game+).
 - Input: keyboard, standard gamepad, touch pad.
+- Keyboard players can use arrow keys with Z/X or WASD with K/J for jump/trick. Tricks are fast enough
+  to chain in a quick jump; a trick started too late still bails.
 - Persistence: localStorage now; `api.js` speaks contract v0.3 and queues offline.
 
 ## 2. Storyline

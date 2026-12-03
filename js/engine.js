@@ -3,6 +3,7 @@
    changes the authored-side mapping, camera lead, entity travel, and directional artwork. */
 (() => {
 const PP = window.PP, { TS, VW, VH, SOLID } = PP.C;
+const TRICK_FRAMES = 8, TRICK_LANDING_GRACE = 2;
 const rows = () => G.level.rows;            // per-level height (15 for platformer levels, taller for trails)
 const I = PP.input;
 const G = PP.G = {
@@ -86,7 +87,7 @@ function loadLevel(world, level) {
   G.kickers = L.K.map(c => ({ x: c * TS, y: Math.round(surf(c) * TS) - 10, w: 16, h: 10 }));
   G.bumps = []; G.pops = []; G.parts = []; G.texts = [];
 }
-function newPlayer(x, y) { return { x, y: y - 22, w: 10, h: 22, vx: 0, vy: 0, onGround: true, onRail: false, facing: G.level.dir, flip: 0, flipMax: 22, trick: '', bail: 0, coyote: 0, jumpBuf: 0, dying: 0, hidden: false, noCut: false, airFrom: x, started: false }; }
+function newPlayer(x, y) { return { x, y: y - 22, w: 10, h: 22, vx: 0, vy: 0, onGround: true, onRail: false, facing: G.level.dir, flip: 0, flipMax: TRICK_FRAMES, trick: '', bail: 0, coyote: 0, jumpBuf: 0, dying: 0, hidden: false, noCut: false, airFrom: x, started: false }; }
 function resetCombo() { G.combo = { count: 0, pts: 0, names: [] }; }
 function camTarget() { return G.p.x - VW * (G.level.dir > 0 ? 0.38 : 0.62); }
 function camTargetY() { return Math.max(0, Math.min(rows() * TS - VH, G.p.y + G.p.h - VH * 0.6)); }
@@ -171,13 +172,13 @@ function stepPlayer(inp) {
   if (inp.trickP && !p.onGround && !p.onRail && p.flip === 0 && p.bail === 0) {
     const t = inp.vert < 0 ? ['Heelflip', 150] : inp.vert > 0 ? ['Pop Shove-It', 120] : ['Kickflip', 100];
     const tn = (G.level.theme.tricks || {})[t[0]] || t[0];                 // bike worlds rename the three air tricks
-    p.flip = p.flipMax = 22; p.trick = tn; p.trickBase = t[0]; addTrick(tn, t[1]); sfx.trick(); say(tn.toUpperCase(), p.x + p.w / 2, p.y - 8, PP.BRAND.teal);
+    p.flip = p.flipMax = TRICK_FRAMES; p.trick = tn; p.trickBase = t[0]; addTrick(tn, t[1]); sfx.trick(); say(tn.toUpperCase(), p.x + p.w / 2, p.y - 8, PP.BRAND.teal);
   }
   if (p.flip > 0) p.flip--;
   const wasGround = p.onGround, wasRail = p.onRail;
   moveX(); moveY();
-  if (p.onGround && !wasGround) { if (p.flip > 5) doBail(); else { p.flip = 0; bankCombo(); } }
-  if (p.onRail && !wasRail) { if (p.vx !== 0) p.facing = p.vx < 0 ? -1 : 1; if (p.flip > 5) { doBail(); p.onRail = false; p.vy = -2; } else { p.flip = 0; addTrick('50-50 Grind', 50); } }
+  if (p.onGround && !wasGround) { if (p.flip > TRICK_LANDING_GRACE) doBail(); else { p.flip = 0; bankCombo(); } }
+  if (p.onRail && !wasRail) { if (p.vx !== 0) p.facing = p.vx < 0 ? -1 : 1; if (p.flip > TRICK_LANDING_GRACE) { doBail(); p.onRail = false; p.vy = -2; } else { p.flip = 0; addTrick('50-50 Grind', 50); } }
   for (const k of G.kickers) if (p.vx * dirL > 0.8 && p.vy >= 0 && overlap(p, k)) { p.vy = -8.6; p.onGround = false; p.coyote = 0; p.noCut = true; addTrick('Launch', 25); sfx.launch(); burst(k.x + (dirL > 0 ? 14 : 2), k.y, ['#ffd9a0', PP.BRAND.sun], 6); }
   if (p.onRail) { G.combo.pts += 2; if (G.frame % 2 === 0) G.parts.push({ x: p.x + (p.facing > 0 ? 0 : p.w), y: p.y + p.h - 2, vx: -p.facing * Math.random() * 1.6, vy: -Math.random() * 1.4, g: 0.15, t: 14, c: ['#fff2a8', PP.BRAND.sun, '#ff7a2f'][G.frame % 3] }); if (G.frame % 6 === 0) sfx.grind(); }
   if (p.y > rows() * TS + 10) die();
