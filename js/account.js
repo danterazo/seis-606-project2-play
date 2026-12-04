@@ -30,7 +30,7 @@
 						? 'Rejected: ' + queue.find((item) => item.rejected).error + ' '
 						: '') +
 					(api.status === 'error'
-						? 'Cloud save is not confirmed; use Sync to retry.'
+						? 'Cloud save is not confirmed; it will retry automatically when connected, or use Refresh account.'
 						: '') +
 					(!api.authAvailable
 						? ' GitHub sign-in is available after Supabase is configured, not in this local preview.'
@@ -105,21 +105,24 @@
 
 	async function loadLeaderboard() {
 		const button = byId('leaderboard-load'),
-			select = byId('leaderboard-scope'),
-			option = select.selectedOptions[0],
-			kind = option.dataset.kind,
+			scope = byId('leaderboard-scope'),
+			worldSelect = byId('leaderboard-world'),
+			levelSelect = byId('leaderboard-level'),
+			kind = scope.value,
 			rows = byId('leaderboard-results');
 		button.disabled = true;
-		select.disabled = true;
+		scope.disabled = true;
+		worldSelect.disabled = true;
+		levelSelect.disabled = true;
 		rows.replaceChildren();
 		message('Loading leaderboard...');
 		try {
 			let entries, worldId;
 			if (kind === 'level') {
-				worldId = option.dataset.world;
-				entries = await api.leaderboard(worldId, option.dataset.level);
+				worldId = worldSelect.value;
+				entries = await api.leaderboard(worldId, levelSelect.value);
 			} else {
-				worldId = kind === 'world' ? option.dataset.world : null;
+				worldId = kind === 'world' ? worldSelect.value : null;
 				entries = await api.goatLeaderboard(worldId);
 			}
 			if (!Array.isArray(entries))
@@ -139,11 +142,14 @@
 				setLeaderboardColumns([
 					'Rank',
 					'Nickname',
-					'Score',
-					'Clean-clear star',
+					'Best points',
+					'Star status',
 				]);
+				const level = PP.worldById(worldId).levels.find(
+					(item) => item.id === levelSelect.value,
+				);
 				byId('leaderboard-caption').textContent =
-					`All-time personal bests for ${option.textContent} (top 100)`;
+					`All-time personal bests for ${PP.worldById(worldId).name} / ${level.name} (top 100)`;
 				for (const entry of entries) {
 					appendLeaderboardRow([
 						entry.rank,
@@ -180,7 +186,7 @@
 				]);
 				byId('leaderboard-caption').textContent = isGlobal
 					? 'Global GOAT — personal bests across every active level (top 100)'
-					: `${option.dataset.worldName} GOAT — personal bests across this world's five levels (top 100)`;
+					: `${PP.worldById(worldId).name} GOAT — personal bests across this world's five levels (top 100)`;
 				for (const entry of entries) {
 					appendLeaderboardRow([
 						entry.rank,
@@ -206,7 +212,9 @@
 			return false;
 		} finally {
 			button.disabled = false;
-			select.disabled = false;
+			scope.disabled = false;
+			worldSelect.disabled = false;
+			levelSelect.disabled = false;
 		}
 	}
 
@@ -214,7 +222,7 @@
 		if (busy || !api.accountId || !api.ready) return;
 		busy = true;
 		byId('account-sync').disabled = true;
-		message('Syncing your account...');
+		message('Refreshing your account...');
 		try {
 			await api.flushPending();
 			api.mergeResults(await api.myResults());
@@ -223,7 +231,7 @@
 			const leaderboardLoaded = await loadLeaderboard();
 			if (leaderboardLoaded) queueStatus();
 		} catch (error) {
-			message('Cloud sync did not finish: ' + error.message);
+			message('Account refresh did not finish: ' + error.message);
 		} finally {
 			busy = false;
 			byId('account-sync').disabled = false;
@@ -245,41 +253,48 @@
 		}
 	});
 
-	const scope = byId('leaderboard-scope');
-	const globalOption = document.createElement('option');
-	globalOption.value = 'global';
-	globalOption.dataset.kind = 'global';
-	globalOption.textContent = 'Global GOAT — all active levels';
-	scope.append(globalOption);
-	const worldOptions = document.createElement('optgroup');
-	worldOptions.label = 'World totals';
-	scope.append(worldOptions);
-	const levelOptions = document.createElement('optgroup');
-	levelOptions.label = 'Per-level bests';
-	scope.append(levelOptions);
+	const scope = byId('leaderboard-scope'),
+		worldSelect = byId('leaderboard-world'),
+		levelSelect = byId('leaderboard-level');
 	for (const world of PP.WORLDS.filter((world) => !world.pending)) {
 		const worldOption = document.createElement('option');
-		worldOption.value = 'world:' + world.id;
-		worldOption.dataset.kind = 'world';
-		worldOption.dataset.world = world.id;
-		worldOption.dataset.worldName = world.name;
-		worldOption.textContent = `${world.name} — all ${world.levels.length} levels`;
-		worldOptions.append(worldOption);
+		worldOption.value = world.id;
+		worldOption.textContent = world.name;
+		worldSelect.append(worldOption);
+	}
+
+	function populateLevels() {
+		const world = PP.worldById(worldSelect.value);
+		levelSelect.replaceChildren();
 		for (const level of world.levels) {
 			const option = document.createElement('option');
 			option.value = level.id;
-			option.dataset.kind = 'level';
-			option.dataset.world = world.id;
-			option.dataset.level = level.id;
-			option.textContent = `${world.name} / ${level.name}`;
-			levelOptions.append(option);
+			option.textContent = level.name;
+			levelSelect.append(option);
 		}
 	}
+
+	function applyLeaderboardFilters() {
+		const needsWorld = scope.value !== 'global';
+		byId('leaderboard-world-filter').hidden = !needsWorld;
+		byId('leaderboard-level-filter').hidden = scope.value !== 'level';
+		populateLevels();
+	}
+
+	applyLeaderboardFilters();
 	byId('leaderboard-form').addEventListener('submit', async (event) => {
 		event.preventDefault();
 		await loadLeaderboard();
 	});
-	scope.addEventListener('change', loadLeaderboard);
+	scope.addEventListener('change', async () => {
+		applyLeaderboardFilters();
+		await loadLeaderboard();
+	});
+	worldSelect.addEventListener('change', async () => {
+		populateLevels();
+		await loadLeaderboard();
+	});
+	levelSelect.addEventListener('change', loadLeaderboard);
 	byId('account-sync').addEventListener('click', sync);
 	byId('account-login').addEventListener('click', async () => {
 		const button = byId('account-login');

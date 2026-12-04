@@ -13,7 +13,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Barlow:wght@400;600&display=swap"
     />
-    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/style.css?v=0.9.1" />
   </head>
   <body>
     <main class="wrap">
@@ -110,13 +110,14 @@
             Sign out
           </button>
           <button class="btn" id="account-sync" type="button" hidden>
-            Sync scores
+            Refresh account
           </button>
         </div>
         <p class="tip">
-          Guests can play locally. Sign in to save new scores across devices.
-          Guest progress is not automatically uploaded. Any GitHub account can
-          participate.
+          Signed-in scores save automatically after each level clear. Guests can
+          play locally, but guest progress is not uploaded when they sign in.
+          Refresh account retries unsent scores and reloads your cloud progress
+          and standings. Any GitHub account can participate.
         </p>
         <div id="cloud-details" hidden>
           <form id="profile-form" class="account-actions">
@@ -136,7 +137,7 @@
           </form>
           <h3>Your personal bests</h3>
           <p class="tip">
-            Account-local progress, merged with cloud records when sync
+            Account-local progress, merged with cloud records when refresh
             succeeds. Unsent results are counted above.
           </p>
           <ul id="personal-results"></ul>
@@ -146,9 +147,23 @@
             Each level counts once; clean stars and then levels cleared break
             equal-score ties.
           </p>
-          <form id="leaderboard-form" class="account-actions">
-            <label for="leaderboard-scope">Board</label>
-            <select id="leaderboard-scope"></select>
+          <form id="leaderboard-form" class="leaderboard-filters">
+            <label for="leaderboard-scope">
+              Board
+              <select id="leaderboard-scope">
+                <option value="global">Global GOAT</option>
+                <option value="world">World total</option>
+                <option value="level">Single level</option>
+              </select>
+            </label>
+            <label for="leaderboard-world" id="leaderboard-world-filter" hidden>
+              World
+              <select id="leaderboard-world"></select>
+            </label>
+            <label for="leaderboard-level" id="leaderboard-level-filter" hidden>
+              Level
+              <select id="leaderboard-level"></select>
+            </label>
             <button class="btn" id="leaderboard-load" type="submit">
               Load standings
             </button>
@@ -237,6 +252,6 @@
     <script src="config.js" onerror="this.remove()"></script>
     <script src="js/music.js"></script>
     <script src="js/engine.js"></script>
-    <script src="js/account.js"></script>
+    <script src="js/account.js?v=0.9.1"></script>
   </body>
 </html>
