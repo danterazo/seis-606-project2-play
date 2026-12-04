@@ -6,7 +6,7 @@ Versions are `PP.VERSION` in `js/core.js` and show on the title screen.
 - Mirrors landmark artwork and directional ambient motion with left-running levels, and faces flying enemies toward their velocity.
 - Creates the ignored local guest config from the tracked example before `make run`, eliminating expected `/config.js` 404s.
 - Makes the first Sound-button click unlock audio without immediately muting it; later clicks retain the normal sound toggle.
-- Uses the documented, git-ignored empty `.silence` marker to start development previews with sound effects and music muted without changing production defaults.
+- Makes the tracked empty `.silence` marker start both development previews and published Pages builds with sound effects and music muted.
 - Shortens ground braking and adds recovery gaps between generated obstacle chunks so tight level sections are easier to line up.
 - Replaces every generated active layout with a spot-specific authored course, adds route/uniqueness coverage for all 21 slots, and keeps the pending
   wakeboarding course hidden from normal selection.

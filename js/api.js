@@ -1,4 +1,4 @@
-/* pier pressure: Supabase Auth + Postgres adapter, contract 0.9-proposed. */
+/* pier pressure: Supabase Auth + Postgres adapter, accepted and deployed contract 0.9. */
 (() => {
 	const PP = window.PP;
 	const uuid = () =>

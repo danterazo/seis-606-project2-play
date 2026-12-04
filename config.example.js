@@ -16,6 +16,7 @@
 // PP.EMBED = true;
 
 /* Flags */
+PP.DEV_CONTROLS = true;
 // PP.FLAGS.skipStory = true;
 // PP.FLAGS.showPendingWorlds = true;
 

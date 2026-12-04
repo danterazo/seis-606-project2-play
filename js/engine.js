@@ -344,12 +344,14 @@ cv.addEventListener('pointerdown', () => { try { cv.focus({ preventScroll: true 
    e.g.  index.html?level=snowboarding-02&unlock=1 */
 {
   const q = new URLSearchParams(location.search);
-  if (q.get('unlock') === '1') PP.FLAGS.unlockAll = true;
-  if (q.get('skipstory') === '1') PP.FLAGS.skipStory = true;
-  if (q.get('pending') === '1') PP.FLAGS.showPendingWorlds = true;
-  if (q.get('goat') === '1') G.skin = 'goat';
-  const jump = q.get('level') && PP.levelById(q.get('level'));
-  if (jump) { PP.FLAGS.unlockAll = true; G.menu.wi = Math.max(0, PP.visibleWorlds().indexOf(jump.world)); setTimeout(() => startLevel(jump.world, jump.level), 0); }
+  if (PP.DEV_CONTROLS === true) {
+    if (q.get('unlock') === '1') PP.FLAGS.unlockAll = true;
+    if (q.get('skipstory') === '1') PP.FLAGS.skipStory = true;
+    if (q.get('pending') === '1') PP.FLAGS.showPendingWorlds = true;
+    if (q.get('goat') === '1') G.skin = 'goat';
+    const jump = q.get('level') && PP.levelById(q.get('level'));
+    if (jump) { PP.FLAGS.unlockAll = true; G.menu.wi = Math.max(0, PP.visibleWorlds().indexOf(jump.world)); setTimeout(() => startLevel(jump.world, jump.level), 0); }
+  }
   const framed = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
   if (q.get('embed') === '1' || PP.EMBED === true || (framed && PP.EMBED !== false)) document.body.classList.add('embed');
   const P = PP.PARTNER, el = document.getElementById('partner');
@@ -362,6 +364,9 @@ function loop(now) { acc += Math.min(100, now - last); last = now; try { while (
 (document.fonts && document.fonts.load ? document.fonts.load('8px Silkscreen') : Promise.resolve()).catch(() => {}).finally(() => requestAnimationFrame(loop));
 
 /* Debug helpers for the console. */
-PP.debug = { G, startLevel, toWorlds, unlockAll() { PP.FLAGS.unlockAll = true; }, clearSave() { localStorage.removeItem(PP.save.KEY); location.reload(); },
-  winLevel() { if (G.state === 'play') { const L = G.level, p = G.p; p.dying = 0; p.bail = 0; p.flip = 0; p.vx = 0; p.vy = 0; p.y = L.surfY(L.flagC) - p.h; p.x = L.dir > 0 ? L.flagC * TS : L.flagC * TS + 12; G.camY = camTargetY(); } } };
+delete PP.debug;
+if (PP.DEV_CONTROLS === true) {
+  PP.debug = { G, startLevel, toWorlds, unlockAll() { PP.FLAGS.unlockAll = true; }, clearSave() { localStorage.removeItem(PP.save.KEY); location.reload(); },
+    winLevel() { if (G.state === 'play') { const L = G.level, p = G.p; p.dying = 0; p.bail = 0; p.flip = 0; p.vx = 0; p.vy = 0; p.y = L.surfY(L.flagC) - p.h; p.x = L.dir > 0 ? L.flagC * TS : L.flagC * TS + 12; G.camY = camTargetY(); } } };
+}
 })();

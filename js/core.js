@@ -7,6 +7,7 @@ const PP = window.PP;
 
 PP.VERSION = '0.5.0';
 PP.C = { SCALE: 2, TS: 16, ROWS: 15, VW: 400, VH: 240, GY: 12, SOLID: '#B?UTS' };   // S = sandbag stack (solid, cosmetic variant of B)
+PP.DEV_CONTROLS = false;
 
 /* Dev flags — flip in the console: PP.FLAGS.unlockAll = true */
 PP.FLAGS = {
