@@ -27,7 +27,7 @@ PP.LEVELS['mountain-biking-01'] = () => {
 PP.LEVELS['mountain-biking-02'] = () => {
   const T = PP.Trail(236, 38, 4);
   T.flat(7); T.zone('Slickrock Shelf', -4);
-  T.run(9, 0.22); T.hazard(4, 1);
+  T.run(9, 0.22); T.hazard(-3, 1);
   T.feature('Shelf Drop', 150, -1, 1); T.drop(2); T.bags(0, 2); T.run(7, 0.18);
   T.kick(); T.feature('Sandstone Step-Up', 300, -1, 2); T.coins(0, 2, 4); T.gap(2); T.drop(-3); T.run(9, 0.16);
   T.zone('Porcupine Rim'); T.run(12, 0.1); T.crab(4); T.gull(-5, 5);
@@ -91,7 +91,7 @@ PP.LEVELS['mountain-biking-05'] = () => {
   T.run(6, 0.2); T.crab(-3);
   for (let i = 0; i < 2; i++) { T.run(2, 0.5); T.run(2, 0.1); }                                         // rollers
   T.zone('The Sender'); T.run(4, 0.1); T.feature('The Sender', 600, -1, 1); T.drop(7); T.bags(0, 2); T.put('o', 3, 1); T.put('o', 5, 1); T.run(10, 0.2);
-  T.run(8, 0.15); T.hazard(3, 2); T.crab(6);
+  T.run(8, 0.15); T.hazard(-5, 2); T.crab(6);
   T.run(4, 0.2); T.kick(); T.feature('Canyon Gap', 800, -1, 7); T.coins(0, 7, 7); T.gull(3, 12); T.gap(7); T.drop(2); T.run(12, 0.2);
   T.checkpoint(-10);
   T.run(8, 0.15); T.crab(2); T.crab(5);

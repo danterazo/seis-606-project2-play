@@ -5,7 +5,7 @@ window.PP = {};
 (() => {
 const PP = window.PP;
 
-PP.VERSION = '0.5.0';
+PP.VERSION = '0.6.0';
 PP.C = { SCALE: 2, TS: 16, ROWS: 15, VW: 400, VH: 240, GY: 12, SOLID: '#B?UTS' };   // S = sandbag stack (solid, cosmetic variant of B)
 PP.DEV_CONTROLS = false;
 
@@ -112,6 +112,9 @@ PP.Trail = function Trail(W, rows, startRow = 4) {
   const hm = new Float64Array(PX + 1).fill(Infinity);
   const g = []; for (let r = 0; r < rows; r++) g.push(Array(W).fill('.'));
   const E = [], K = [], F = [], flats = [];
+  /* Tiles and flyers are placed against the FINAL terrain in finish(): a put() right after drop() or ahead of the
+     cursor used to read ground that wasn't built yet and fell to the bottom row, buried under the hill. */
+  const placements = [], flyers = [];
   let c = 0, h = startRow;
   const setSeg = (c0, c1, h0, h1) => { const x0 = c0 * TS, x1 = c1 * TS; for (let x = x0; x <= Math.min(PX, x1); x++) { const t = x1 === x0 ? 0 : (x - x0) / (x1 - x0); hm[x] = (h0 + (h1 - h0) * t) * TS; } };
   const api = {
@@ -122,15 +125,15 @@ PP.Trail = function Trail(W, rows, startRow = 4) {
     drop(rows) { h += rows; if (c * TS <= PX) hm[c * TS] = h * TS; return api; },
     gap(n) { for (let x = c * TS + 1; x < Math.min(PX, (c + n) * TS); x++) hm[x] = Infinity; c += n; return api; },
     kick() { K.push(c); setSeg(c, c + 1, h, h); c += 1; return api; },
-    surfRow(col) { const v = hm[Math.min(PX, Math.max(0, col * TS + 8))]; return Number.isFinite(v) ? Math.floor(v / TS) : rows; },
-    put(ch, dc, up) { const col = c + dc, r = api.surfRow(col) - up; if (col >= 0 && col < W && r >= 0 && r < rows) g[r][col] = ch; return api; },
+    surfRow(col) { const v = hm[Math.min(PX, Math.max(0, col * TS + 8))]; return Number.isFinite(v) ? Math.floor(v / TS) : g.length; },
+    put(ch, dc, up) { placements.push([ch, c + dc, up]); return api; },
     coins(dc, n, up) { for (let i = 0; i < n; i++) api.put('o', dc + i, up + Math.round(2.5 * Math.sin((i + 0.5) / n * Math.PI))); return api; },
     bags(dc, hgt) { for (let i = 1; i <= hgt; i++) api.put('S', dc, i); return api; },
     hazard(dc, hgt = 1) { for (let i = 1; i <= hgt; i++) api.put('T', dc, i); return api; },
     block(dc, hgt = 1) { for (let i = 1; i <= hgt; i++) api.put('B', dc, i); return api; },
     rail(dc, n, up = 2) { for (let i = 0; i < n; i++) api.put('=', dc + i, up); return api; },
     crab(dc) { E.push(['crab', c + dc]); return api; },
-    gull(dc, up) { E.push(['gull', c + dc, Math.max(0, api.surfRow(c + dc) - up)]); return api; },
+    gull(dc, up) { const e = ['gull', c + dc, 0]; E.push(e); flyers.push([e, up]); return api; },
     feature(name, pts, fromDc, toDc) { F.push({ kind: 'gap', name, fromC: c + fromDc, toC: c + toDc, pts }); return api; },
     zone(name, dc = 0) { F.push({ kind: 'zone', name, fromC: c + dc, toC: c + dc, pts: 0 }); return api; },
     checkpoint(dc = 0) { api.checkC = c + dc; return api; },
@@ -141,7 +144,13 @@ PP.Trail = function Trail(W, rows, startRow = 4) {
       let maxH = 0; for (const v of hm) if (Number.isFinite(v)) maxH = Math.max(maxH, v);
       const need = Math.ceil(maxH / TS) + 7;                       // room under the lowest ground for the body/strata
       while (g.length < need) g.push(Array(W).fill('.'));
-      api.rows = g.length; return api;
+      api.rows = g.length;
+      for (const [ch, col, up] of placements) {                    // skip columns over a gap (no ground to stand on)
+        if (col < 0 || col >= W || !Number.isFinite(hm[Math.min(PX, col * TS + 8)])) continue;
+        const r = api.surfRow(col) - up; if (r >= 0 && r < g.length) g[r][col] = ch;
+      }
+      for (const [e, up] of flyers) e[2] = Math.max(0, api.surfRow(e[1]) - up);
+      return api;
     },
   };
   setSeg(0, 0, h, h); hm[0] = h * TS;

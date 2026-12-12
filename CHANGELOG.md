@@ -3,6 +3,28 @@
 Versions are `PP.VERSION` in `js/core.js` and show on the title screen.
 
 ## Unreleased
+
+## 0.6.0 — 2026-12-08 · Playtest fixes and Practice Pier
+Fixes from the four-tester playtest (plan: playtest feedback doc).
+- **Practice Pier** (FR-020): an optional 8-step tutorial level outside the four worlds. Offered once after the first title screen and always
+  reachable with X on the world map. Prompts show keyboard or gamepad wording, and each step waits for you to do it. No lives or timer.
+  A practice clear is local only: never submitted and never queued.
+- **Pause:** Esc, P, Start and Select all pause and resume. X quits to the map from pause (Esc no longer quits by accident). The pause
+  screen shows the world's controls card, including "hold back to brake" on slope worlds.
+- **Sign-in and sign-out switch accounts in place.** No page refresh; the game returns to the title with a notice, and unsent scores are
+  flushed (bounded to 3 s) before sign-out. Contract history row 0.10-proposed.
+- **Terrain obstacles:** crates, hazards and gulls on trail levels are now placed on the finished ground. Before, ones placed behind or
+  ahead of the build cursor could sink to the bottom row (34 found). Heavenly, Soldiers Park, Vail, Moab and Virgin spacing adjusted so no
+  obstacle sits right before a kicker.
+- **Slope handling:** top speed on steep downhill capped at 3.6 (was 4.0); uphill slowdown eases in instead of stopping dead; the camera
+  looks further ahead at speed.
+- **Feedback:** stomping or bumping an enemy shows a +100/+150 popup; the HUD star count no longer runs off-screen at 5 stars; a locked
+  level says which level to clear first.
+- **Text:** surfing intro says some waves run left; world intros mention practice and braking; the how-to panel sits above the account panel.
+- Tests: headless harness waits for the title timer (removes a flaky race); new tests for pause, popups, locked levels, account switch,
+  buried obstacles, kicker spacing, the Practice Pier route and first-launch offer.
+
+Also in 0.6.0 (deployed earlier under Unreleased):
 - Mirrors landmark artwork and directional ambient motion with left-running levels, and faces flying enemies toward their velocity.
 - Creates the ignored local guest config from the tracked example before `make run`, eliminating expected `/config.js` 404s.
 - Makes the first Sound-button click unlock audio without immediately muting it; later clicks retain the normal sound toggle.

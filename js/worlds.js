@@ -33,7 +33,7 @@ PP.WORLDS = [
   },
   {
     id: 'surfing', short: 'WAVE', name: 'Surfing', theme: 'surfing', order: 2,
-    blurb: 'Mario levels on a wave. Levels run the way the wave breaks.',
+    blurb: 'Same board skills on the water. Each level runs the way its wave breaks, so some go left.',
     levels: [
       { id: 'surfing-01', name: 'Waimea Bay', place: 'North Shore, Oʻahu', dir: -1,
         landmarks: [{ type: 'rock', at: 0.3 }, { type: 'tower', at: 0.6 }, { type: 'peak', at: 0.85, green: true }] },
@@ -90,6 +90,13 @@ PP.WORLDS = [
 ];
 
 PP.worldById = id => PP.WORLDS.find(w => w.id === id);
+/* Practice Pier: the tutorial. Kept out of PP.WORLDS so it never counts toward progress, stars,
+   the Golden Goat, or the leaderboard; PP.API.isActiveWorld() is false for 'practice', so it can't be sent. */
+PP.PRACTICE = (() => {
+  const level = { id: 'practice-00', name: 'Practice Pier', place: 'Pier 0', dir: 1, practice: true,
+    marks: { crate: 14, stack: 24, trick: 46, grind: 60, combo: 82, stomp: 96 }, landmarks: [{ type: 'ferris', at: 0.6 }] };
+  return { level, world: { id: 'practice', short: 'PRAC', name: 'Practice Pier', theme: 'skateboarding', order: 0, levels: [level] } };
+})();
 PP.levelById = id => { for (const w of PP.WORLDS) for (const l of w.levels) if (l.id === id) return { world: w, level: l }; return null; };
 PP.visibleWorlds = () => PP.WORLDS.filter(w => !w.pending || PP.FLAGS.showPendingWorlds);
 /* Build a level's runtime data: author function → mirror if dir<0 → attach manifest. */

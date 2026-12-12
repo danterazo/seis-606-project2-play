@@ -452,8 +452,14 @@ function drawHUD() {
   txt(G.skin === 'goat' ? 'GOAT' : 'ROOK', 10, 6, G.skin === 'goat' ? B.gold : B.pink); txt(String(G.score).padStart(7, '0'), 10, 16);
   coinShape(108, 20, G.frame * 0.08); txt('x' + String(G.coins).padStart(2, '0'), 116, 16); txt(T.currency, 100, 6, B.sun);
   txt(w.short, 196, 6, B.sun); txt(w.order + '-' + idx + (L.dir < 0 ? ' <' : ''), 196, 16);
-  txt('LIVES', 268, 6, B.sun); txt(String(G.lives), 268, 16);
-  txt('TIME', 346, 6, B.sun); txt(G.state === 'title' ? '---' : String(Math.max(0, G.time)).padStart(3, '0'), 346, 16, G.time <= 100 && G.state === 'play' ? B.pink : B.ink);
+  txt('LIVES', 268, 6, B.sun); txt(L.meta.practice ? '-' : String(G.lives), 268, 16);
+  txt('TIME', 346, 6, B.sun); txt(G.state === 'title' || L.meta.practice ? '---' : String(Math.max(0, G.time)).padStart(3, '0'), 346, 16, G.time <= 100 && G.state === 'play' && !L.meta.practice ? B.pink : B.ink);
+  if (G.tutorial && G.state === 'play' && !G.paused) {
+    const steps = PP.PRACTICE_STEPS, st = steps[G.tutorial.step], ok = G.tutorial.flash > 0;
+    ctx.fillStyle = 'rgba(18,14,34,.72)'; ctx.fillRect(20, 34, VW - 40, 26); R(20, 34, 2, 26, ok ? B.teal : B.sun);
+    txt('PRACTICE ' + Math.min(G.tutorial.step + 1, steps.length) + '/' + steps.length, 28, 38, ok ? B.teal : B.sun);
+    txt(G.tutorial.missed ? 'MISSED IT - ROLL BACK LEFT AND TRY AGAIN' : PP.input.gamepad ? st.pad : st.kb, 28, 49, G.tutorial.missed ? B.pink : B.ink);
+  }
   if (L.meta.draft && G.state === 'play') txt('DRAFT LAYOUT', VW - 6, 32, 'rgba(169,156,200,.8)', 8, 'right');
   if (G.attempt && G.attempt.collisions === 0 && G.state === 'play') star(VW - 12, 40, 4, 1.8, B.gold);
   if (G.combo && G.combo.count && G.state === 'play') {
@@ -472,6 +478,16 @@ function panel(h = 160, y = 40) {
 const lines = (arr, y, col = B.ink, lh = 12, size = 8) => arr.forEach((s, i) => txt(s, VW / 2, y + i * lh, col, size, 'center'));
 function title(s, y, col) { txt(s, VW / 2 + 2, y + 2, '#3b1c4f', 24, 'center'); txt(s, VW / 2, y, col, 24, 'center'); }
 
+/* Controls for the current world, keyboard or gamepad (shown on the pause screen). */
+function controlsCard(y) {
+  const tr = (G.level && G.level.theme.tricks) || {}, flip = (tr.Kickflip || 'Kickflip').toUpperCase(), heel = (tr.Heelflip || 'Heelflip').toUpperCase(), shove = (tr['Pop Shove-It'] || 'Shove-It').toUpperCase();
+  const slope = G.level && G.level.theme.slope;
+  const rows = PP.input.gamepad
+    ? ['STICK / D-PAD  ROLL' + (slope ? ' (HOLD BACK TO BRAKE)' : ''), 'A  OLLIE (HOLD = HIGHER)', 'X IN THE AIR  ' + flip + '  (UP: ' + heel + ', DOWN: ' + shove + ')', 'LAND ON RAILS TO GRIND - LAND TO BANK A COMBO']
+    : ['ARROWS  ROLL' + (slope ? ' (HOLD BACK TO BRAKE)' : ''), 'SPACE  OLLIE (HOLD = HIGHER)', 'X IN THE AIR  ' + flip + '  (UP: ' + heel + ', DOWN: ' + shove + ')', 'LAND ON RAILS TO GRIND - LAND TO BANK A COMBO'];
+  lines(rows, y, B.ink, 14);
+}
+
 function drawMenus() {
   const blink = (G.frame >> 5) % 2 === 0, S = G.save;
   if (G.state === 'title') {
@@ -480,8 +496,13 @@ function drawMenus() {
     txt('Four sports. Twenty spots. One golden goat.', VW / 2, 118, B.dim, 8, 'center');
     if (blink) txt('PRESS ENTER OR TAP TO DROP IN', VW / 2, 150, B.ink, 8, 'center');
     if (S.goat) txt('GOLDEN GOAT UNLOCKED', VW / 2, 172, B.gold, 8, 'center');
+    if (G.notice) txt(G.notice.text, VW / 2, 134, B.teal, 8, 'center');
     if (PP.PARTNER && PP.PARTNER.name) txt(((PP.PARTNER.label || 'Presented by') + ' ' + PP.PARTNER.name).toUpperCase(), VW / 2, 190, B.dim, 8, 'center');
     txt('v' + PP.VERSION + (PP.input.gamepad ? '  GAMEPAD' : ''), VW - 8, VH - 12, 'rgba(169,156,200,.6)', 8, 'right');
+  } else if (G.state === 'offer') {
+    panel(); txt('NEW TO PIER PRESSURE?', VW / 2, 62, B.sun, 16, 'center');
+    lines(['PRACTICE PIER teaches rolling, ollies, tricks,', 'grinds and combos in about a minute.', 'Nothing is scored. You can come back any time:', 'press X on the world map.'], 92, B.ink, 13);
+    if (blink) txt(PP.input.gamepad ? 'A PRACTICE   B SKIP' : 'ENTER PRACTICE   ESC SKIP', VW / 2, 168, B.ink, 8, 'center');
   } else if (G.state === 'story') {
     panel(); lines(G.story.lines, 60 + Math.max(0, (6 - G.story.lines.length) * 6), G.story.col || B.ink, 14);
     if (G.story.t > 40 && blink) txt('ENTER', VW / 2, 180, B.dim, 8, 'center');
@@ -492,10 +513,10 @@ function drawMenus() {
       const y = 52 + i * 24, sel = i === G.menu.wi, prog = w.levels.filter(l => S.levels[l.id] && S.levels[l.id].cleared).length, stars = w.levels.filter(l => S.levels[l.id] && S.levels[l.id].star).length;
       if (sel) { R(40, y - 4, VW - 80, 20, 'rgba(255,94,168,.18)'); R(40, y - 4, 3, 20, B.pink); }
       txt(w.order + '  ' + w.name.toUpperCase() + (w.pending ? '  (PENDING)' : ''), 52, y, sel ? B.ink : B.dim);
-      txt(prog + '/' + w.levels.length, 300, y, prog === w.levels.length ? B.teal : B.dim); for (let k = 0; k < stars; k++) star(334 + k * 9, y + 4, 3.5, 1.5, B.gold);
+      txt(prog + '/' + w.levels.length, 268, y, prog === w.levels.length ? B.teal : B.dim); for (let k = 0; k < stars; k++) star(304 + k * 9, y + 4, 3.5, 1.5, B.gold);
     });
     txt((G.skin === 'goat' ? 'SKIN: GOLDEN GOAT' : 'SKIN: ROOK') + (S.goat ? '  (G to switch)' : ''), VW / 2, 182, S.goat ? B.gold : B.dim, 8, 'center');
-    txt('ENTER select   ESC back', VW / 2, 196, 'rgba(169,156,200,.7)', 8, 'center');
+    txt('ENTER select   X practice   ESC back', VW / 2, 196, 'rgba(169,156,200,.7)', 8, 'center');
   } else if (G.state === 'levels') {
     const w = PP.visibleWorlds()[G.menu.wi];
     panel(188, 26); txt(('WORLD ' + w.order + ' · ' + w.name).toUpperCase(), VW / 2, 34, B.sun, 8, 'center');
@@ -506,11 +527,17 @@ function drawMenus() {
       txt((w.order + '-' + (i + 1)) + '  ' + l.name.toUpperCase() + (l.boss ? '  BOSS' : '') + (l.dir < 0 ? '  <<' : ''), 52, y, col);
       if (locked) txt('LOCKED', 300, y, 'rgba(169,156,200,.45)'); else if (rec && rec.cleared) { txt(String(rec.best).padStart(6, '0'), 290, y, B.teal); if (rec.star) star(352, y + 4, 4, 1.8, B.gold); }
       if (sel && !locked) txt(l.place.toUpperCase() + (l.draft ? '  ·  DRAFT' : ''), VW / 2, 166, 'rgba(169,156,200,.8)', 8, 'center');
+      if (sel && locked) txt('CLEAR ' + w.levels[i - 1].name.toUpperCase() + ' TO UNLOCK', VW / 2, 166, (G.menu.flash >> 3) % 2 ? B.ink : B.pink, 8, 'center');
     });
-    txt('ENTER play   ESC back', VW / 2, 196, 'rgba(169,156,200,.7)', 8, 'center');
+    const selLocked = !PP.FLAGS.unlockAll && G.menu.li > 0 && !(S.levels[w.levels[G.menu.li - 1].id] && S.levels[w.levels[G.menu.li - 1].id].cleared);
+    txt(selLocked ? 'LOCKED   ESC back' : 'ENTER play   ESC back', VW / 2, 196, 'rgba(169,156,200,.7)', 8, 'center');
   } else if (G.state === 'over') {
     panel(); title('GAME OVER', 84, B.pink); txt('SCORE ' + G.score, VW / 2, 120, B.sun, 8, 'center');
     if (blink) txt('ENTER TO RETRY   ESC FOR MAP', VW / 2, 150, B.ink, 8, 'center');
+  } else if (G.state === 'clear' && G.clear.phase === 3 && G.level.meta.practice) {
+    panel(); title('PRACTICE COMPLETE', 66, B.teal);
+    lines(['You know the moves. Combos pay points x tricks,', 'and a level with zero wipeouts earns a star.'], 104, B.ink, 13);
+    if (blink && G.clear.t > 30) txt('ENTER TO THE WORLD MAP', VW / 2, 156, B.ink, 8, 'center');
   } else if (G.state === 'clear' && G.clear.phase === 3) {
     const L = G.level, res = G.result || {};
     panel(); title(L.meta.name.toUpperCase() + ' CLEAR!', 60, B.teal); txt('SCORE ' + G.score, VW / 2, 96, B.sun, 8, 'center');
@@ -524,7 +551,11 @@ function drawMenus() {
     if (t > 120) lines(PP.STORY.finale, 40, B.ink, 14);
     if (t > 320) { lines(PP.STORY.goatUnlock, 146, B.gold, 12); if (blink) txt('ENTER', VW / 2, 200, B.dim, 8, 'center'); }
     if (t > 60 && t < 320) for (let i = 0; i < 24; i++) { const a = (t * 0.03 + i), r = 20 + ((t * 1.3 + i * 17) % 90); R(Math.round(VW / 2 + Math.cos(a) * r), Math.round(130 + Math.sin(a) * r * 0.5), 2, 2, i % 2 ? B.gold : B.goldHi); }
-  } else if (G.state === 'play' && G.paused) { panel(); txt('PAUSED', VW / 2, 104, B.ink, 16, 'center'); txt('P resume   ESC quit to map', VW / 2, 130, B.dim, 8, 'center'); }
+  } else if (G.state === 'play' && G.paused) {
+    panel(); txt('PAUSED', VW / 2, 58, B.ink, 16, 'center');
+    controlsCard(86);
+    txt(PP.input.gamepad ? 'START / B RESUME   X QUIT TO MAP' : 'P / ESC RESUME   X QUIT TO MAP', VW / 2, 168, B.dim, 8, 'center');
+  }
 }
 
 /* ----- height-map terrain: pre-rendered once per level into an offscreen canvas ----- */

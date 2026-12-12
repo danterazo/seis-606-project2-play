@@ -14,12 +14,12 @@ PP.LEVELS['snowboarding-01'] = () => {
   const T = PP.Trail(230, 40, 4);
   T.flat(6); T.zone('Sky Express', -4);
   T.zone('Ridge Run'); T.run(12, 0.3);                                                                 // ~17°, row 7.6
-  T.zone('High Roller Park'); T.run(4, 0.15); T.zone('Tire Stack'); T.block(0, 1); T.block(3, 2); T.run(7, 0.15);
+  T.zone('High Roller Park'); T.run(4, 0.15); T.zone('Tire Stack'); T.block(0, 1); T.block(3, 2); T.run(9, 0.15);
   T.kick(); T.feature('55-Footer', 300, -1, 4); T.coins(0, 4, 5); T.gap(4); T.drop(1); T.run(5, 0.15);
   T.kick(); T.feature('65-Footer', 400, -1, 5); T.coins(0, 5, 6); T.gap(5); T.drop(1); T.gull(2, 10); T.run(6, 0.15);
   T.zone('Down Rail'); T.rail(1, 6); T.run(7, 0.25); T.zone('Flat Box'); T.rail(0, 4, 2); T.coins(0, 4, 3); T.run(5, 0.1);
   T.zone('The Pipe'); T.drop(2); T.put('o', 0, 1); T.flat(8); T.put('o', -1, 1); T.drop(-2); T.run(6, 0.15); T.crab(-2);   // trough: in, ride, pop out
-  T.zone('Soldiers Park'); T.drop(1); T.rail(1, 4); T.run(6, 0.1); T.drop(1); T.zone('Tire Stack', 2); T.block(2, 1); T.run(6, 0.1); T.drop(1); T.rail(1, 4); T.run(6, 0.1);
+  T.zone('Soldiers Park'); T.drop(1); T.rail(1, 4); T.run(6, 0.1); T.drop(1); T.zone('Tire Stack', 2); T.block(2, 1); T.run(6, 0.1); T.drop(1); T.rail(1, 4); T.run(9, 0.1);
   T.kick(); T.feature('Soldiers Booter', 350, -1, 4); T.coins(0, 4, 5); T.gap(4); T.drop(1); T.run(8, 0.2); T.crab(-3);
   T.zone('Jackpot Rail'); T.rail(1, 10); T.coins(2, 8, 3); T.gull(5, 6); T.flat(13);
   T.checkpoint();
@@ -63,7 +63,7 @@ PP.LEVELS['snowboarding-03'] = () => {
   T.kick(); T.feature('Glade Step-Down', 300, -1, 3); T.coins(0, 3, 5); T.gap(3); T.drop(1); T.run(8, 0.18);
   T.zone('China Bowl'); T.run(16, 0.12); T.hazard(7, 1); T.crab(11);
   T.zone('Sun Down Bowl'); T.run(14, 0.36); T.gull(-6, 6);
-  T.flat(6); T.hazard(2, 2); T.crab(5);
+  T.flat(6); T.hazard(-4, 2); T.crab(5);
   T.run(5, 0.2); T.kick(); T.feature('Back Bowls Step-Up', 300, -1, 2); T.coins(0, 2, 4); T.gap(2); T.drop(-3); T.run(9, 0.15);
   T.checkpoint();
   T.zone('Siberia Bowl'); T.run(14, 0.1); T.gull(-5, 4);

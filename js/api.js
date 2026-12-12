@@ -46,13 +46,17 @@
 			if (error) throw responseError(error);
 			return data.session && data.session.user ? data.session.user.id : null;
 		},
+		/* A session change after start-up switches saves and queues to the new account (or the guest) and bumps
+		   `epoch`; engine.js ends the current run and returns to the title. No page refresh. Queue items stay
+		   under the key of the account that earned them. */
+		epoch: 0,
 		setAccount(accountId) {
-			const changed = this.accountId !== accountId;
+			const changed = this.accountId !== (accountId || null);
 			this.accountId = accountId || null;
 			PP.save.useAccount(this.accountId);
-			if (changed) {
-				this.ready = false;
-				this.status = 'session-changed';
+			if (changed && this.initialized) {
+				this.epoch++;
+				this.status = this.accountId ? 'online' : 'offline';
 			}
 			return changed;
 		},
@@ -107,14 +111,12 @@
 			const accountId = await this.session();
 			this.setAccount(accountId);
 			this.ready = true;
+			this.initialized = true;
 			this.status = accountId ? 'online' : 'offline';
 			const subscription = this.client.auth.onAuthStateChange(
 				(_event, session) => {
 					const next = session && session.user ? session.user.id : null;
-					if (this.setAccount(next)) {
-						this.status = 'session-changed';
-						this.notify();
-					}
+					if (this.setAccount(next)) this.notify();
 				},
 			);
 			this.unsubscribe = subscription.data.subscription.unsubscribe;
@@ -137,6 +139,13 @@
 		},
 		async signOut() {
 			if (!this.client) return;
+			// best effort: send this account's queued results before the session ends (they stay queued if not)
+			try {
+				await Promise.race([
+					this.flushPending(),
+					new Promise((resolve) => setTimeout(resolve, 3000)),
+				]);
+			} catch (_) {}
 			const { error } = await this.client.auth.signOut();
 			if (error) throw responseError(error);
 		},
@@ -179,11 +188,9 @@
 		async assertOwner(owner) {
 			const active = await this.session();
 			if (!owner || owner !== this.accountId || active !== owner) {
-				this.ready = false;
-				this.status = 'session-changed';
-				this.notify();
+				// the result stays queued under the account that earned it and is sent when that account signs in again
 				throw errorWith(
-					'GitHub session changed. Refresh before continuing; queued results stay with their original account.',
+					'GitHub account changed; this result stays queued for the account that earned it.',
 					'session_changed',
 				);
 			}

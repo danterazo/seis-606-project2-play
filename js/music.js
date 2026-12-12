@@ -105,6 +105,9 @@ const TRACKS = {
   /* Wakeboarding (reserved world) — reuses the surf score a step down until it gets its own */
   wakeboarding: { alias: 'surfing', shift: -2 },
 
+  /* Practice Pier (tutorial) — the skate theme */
+  practice: { alias: 'skateboarding', shift: 0 },
+
   /* Golden Goat ending — "Golden" · C major · slow, wide, triumphant */
   goat: { bpm: 96, drums: D.soft, order: 'AB', delay: 0.5,
     voices: { lead: ['triangle', 0.07], bass: ['triangle', 0.07], stab: ['pulse25', 0.02], arp: ['pulse12', 0.03] },

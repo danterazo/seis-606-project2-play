@@ -10,12 +10,6 @@
 		status.textContent = text;
 	}
 	function queueStatus() {
-		if (api.status === 'session-changed') {
-			message(
-				'GitHub account changed. Refresh this page before continuing. Pending scores stay with the original account.',
-			);
-			return;
-		}
 		try {
 			const queue = api.readQueue(),
 				rejected = queue.filter((item) => item.rejected).length;
@@ -50,6 +44,7 @@
 	api.onChange = () => {
 		applyAccountUi();
 		queueStatus();
+		if (api.accountId) setTimeout(sync, 50);   // after engine.js loads the new account's save
 	};
 
 	function showProgress() {
@@ -311,7 +306,11 @@
 		const button = byId('account-logout');
 		button.disabled = true;
 		try {
+			message('Sending any queued scores, then signing out...');
 			await api.signOut();
+			message(
+				'Signed out. Playing as a guest; your account progress is kept for next time you sign in.',
+			);
 		} catch (error) {
 			message('GitHub sign-out did not finish: ' + error.message);
 		} finally {

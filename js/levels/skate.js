@@ -4,6 +4,25 @@
 const PP = window.PP, { GY } = PP.C;
 PP.LEVELS = PP.LEVELS || {};
 
+/* 0-0 Practice Pier — the tutorial (not one of the 20 counted levels; never scored or submitted).
+   Stations left to right, one per prompt in engine.js PRACTICE_STEPS: roll · ollie a crate · hold for a
+   3-high stack · kicker for a trick · rail · kicker for a two-trick combo · crab · flag. No holes: the only
+   way to wipe out is the crab, and lives are not spent here. Columns of the crate and stack are mirrored in
+   worlds.js PP.PRACTICE.level.marks for the step checks. */
+PP.LEVELS['practice-00'] = () => {
+  const L = PP.Level(140); L.ground(0, 139);
+  L.row(6, 10, 9, 'o');                                   // roll
+  L.set(14, GY - 1, 'B'); L.row(13, 15, 8, 'o');            // ollie: one crate (a tap clears it)
+  L.col(24, GY - 3, GY - 1, 'B').col(25, GY - 3, GY - 1, 'B'); L.row(23, 26, 6, 'o');   // hold: three high (a tap does not)
+  L.kicker(34); L.row(37, 41, 5, 'o');                      // kickflip off the kicker, then land
+  L.row(48, 57, 10, '=').row(49, 56, 9, 'o', 2);            // grind
+  L.kicker(66); L.row(69, 75, 4, 'o');                      // two tricks in one jump
+  L.crab(84);                                               // stomp
+  L.row(96, 104, 9, 'o');
+  L.checkC = 60;
+  return L.finish(124, 60, 129);
+};
+
 /* 1-1 Sunset Boardwalk — the original Pier Pressure level, ported verbatim from v1. */
 PP.LEVELS['skateboarding-01'] = () => {
   const L = PP.Level(232); L.ground(0, 231);
