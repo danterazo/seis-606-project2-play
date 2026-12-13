@@ -149,6 +149,7 @@ PP.Trail = function Trail(W, rows, startRow = 4) {
       api.rows = g.length;
       for (const [ch, col, up, anchor, egg] of placements) {
         if (col < 0 || col >= W) continue;
+        if (col >= api.flagC && ch !== 'o') continue;              // the flag-to-shop run-out stays clear: the automatic clear ride can't jump
         const hasGround = Number.isFinite(hm[Math.min(PX, col * TS + 8)]);
         if (anchor === undefined && !hasGround) continue;
         const r = Math.round(anchor === undefined ? api.surfRow(col) - up : anchor - up);

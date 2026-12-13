@@ -4,6 +4,8 @@ Versions are `PP.VERSION` in `js/core.js` and show on the title screen.
 
 ## Unreleased
 
+- Keeps every slope level's flag-to-shop run-out clear: the level builder now skips any solid tile placed past the flag. In 0.6.0 a bin two columns past the Virgin, Utah flag stopped the automatic ride to the shop, so the rider stuck and the clear was never saved (0.7's Virgin rewrite already moved it). Two regression tests win every level and check the ride reaches the shop.
+
 ## 0.7.24 — 2026-12-12 · Practice Pier crab retry
 - Restores the Practice Pier stomp crab at its authored station after it leaves the camera while the player is retrying the tutorial.
 - Keeps stomped/dead enemies gone and preserves normal off-screen enemy cleanup outside Practice Pier.
