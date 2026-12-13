@@ -1,11 +1,11 @@
 /* World 2 — Surfing. "Mario on a wave." Same tiles and physics; the deck reads as whitewater,
    rails as foam lines, kickers as the lip. Levels are authored left→right; the world manifest
-   sets dir:-1 for left-breaking waves (Waimea, Pipeline) and the engine mirrors them. */
+   keeps every surf course left-to-right; the manifest still supports mirroring for future experiments. */
 (() => {
 const PP = window.PP, { GY } = PP.C;
 PP.LEVELS = PP.LEVELS || {};
 
-/* 2-1 Waimea Bay (left). Big, open sections and tall lips — Waimea is about size, not technicality. */
+/* 2-1 Waimea Bay (right). Big, open sections and tall lips — Waimea is about size, not technicality. */
 PP.LEVELS['surfing-01'] = () => {
   const L = PP.Level(236); L.ground(0, 235);
   L.row(6, 10, 9, 'o');
@@ -45,7 +45,7 @@ PP.LEVELS['surfing-01'] = () => {
   return L.finish(220, 101, 225).start(3);
 };
 
-/* 2-2 Pipeline — a left-breaking barrel line: low foam roof, tight exits, and two deep lips. */
+/* 2-2 Pipeline — a compact barrel line: low foam roof, tight exits, and two deep lips. */
 PP.LEVELS['surfing-02'] = () => {
   const L = PP.Level(236); L.ground(0, 235);
   L.zone('First Peak', 4); L.row(8, 13, 9, 'o'); L.crab(17);

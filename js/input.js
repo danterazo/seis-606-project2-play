@@ -5,9 +5,9 @@
 const PP = window.PP;
 const held = {}, pressed = {};
 const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
-  Space: 'jump', KeyZ: 'jump', KeyK: 'jump', KeyX: 'trick', KeyJ: 'trick', Enter: 'start', KeyM: 'mute', KeyP: 'pause', Escape: 'back', Backspace: 'back', KeyG: 'skin' };
+  KeyZ: 'jump', KeyK: 'jump', KeyX: 'trick', KeyJ: 'trick', Enter: 'start', KeyM: 'mute', KeyP: 'pause', Escape: 'pause', Backspace: 'back', KeyG: 'skin' };
 /* Standard gamepad: 0=A/Cross 1=B/Circle 2=X/Square 3=Y/Triangle 9=Start 8=Select 12-15=dpad */
-const PADMAP = { 0: 'jump', 2: 'trick', 3: 'trick', 1: 'back', 9: 'start', 8: 'pause', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
+const PADMAP = { 0: 'jump', 2: 'trick', 3: 'skin', 1: 'back', 4: 'mute', 5: 'music', 9: 'start', 8: 'pause', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
 let padPrev = {}, onFirstInput = [];
 
 const fire = () => { while (onFirstInput.length) onFirstInput.shift()(); };
@@ -37,7 +37,25 @@ PP.input = {
   tick() { pollGamepad(); },
   endTick() { for (const k in pressed) pressed[k] = false; },
   onFirst: fn => onFirstInput.push(fn),
-  bindCanvas(cv) { cv.addEventListener('pointerdown', () => { fire(); pressed.start = true; }); },
+  bindCanvas(cv) {
+    cv.addEventListener('click', event => {
+      const G = PP.G;
+      if (!G || G.state !== 'play' || G.paused) {
+        if (G && G.state === 'worlds') {
+          const rect = cv.getBoundingClientRect();
+          const x = (event.clientX - rect.left) * PP.C.VW / rect.width;
+          const y = (event.clientY - rect.top) * PP.C.VH / rect.height;
+          if (x >= 40 && x <= PP.C.VW - 40 && y >= 68 && y <= 172) {
+            const index = Math.min(PP.visibleWorlds().length - 1, Math.floor((y - 88) / 20));
+            G.menu.practice = y < 88;
+            if (!G.menu.practice && index >= 0) G.menu.wi = index;
+            if (PP.render && PP.render.draw) PP.render.draw();
+          }
+        }
+        pressed.start = true;
+      }
+    });
+  },
   bindPad(root) {
     root.querySelectorAll('.pad-btn').forEach(b => {
       const k = b.dataset.k;

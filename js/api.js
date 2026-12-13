@@ -1,6 +1,7 @@
-/* pier pressure: Supabase Auth + Postgres adapter, accepted and deployed contract 0.9. */
+/* pier pressure: Supabase Auth + Postgres adapter, accepted contract 0.10 plus proposed score-ceiling revision 0.11. */
 (() => {
 	const PP = window.PP;
+	const MAX_SCORE = 1000000;
 	const uuid = () =>
 		crypto.randomUUID
 			? crypto.randomUUID()
@@ -25,12 +26,14 @@
 		flushing: null,
 		unsubscribe: null,
 
+		MAX_SCORE,
 		makeResult(worldId, levelId, score, collisionCount) {
+			const numeric = Number(score);
 			return {
 				submissionId: uuid(),
 				worldId,
 				levelId,
-				score: Math.max(0, Math.round(score)),
+				score: Math.min(MAX_SCORE, Math.max(0, Math.round(Number.isFinite(numeric) ? numeric : 0))),
 				collisionCount,
 				starEarned: collisionCount === 0,
 				completedAt: new Date().toISOString(),
@@ -201,6 +204,12 @@
 			if (error) throw responseError(error);
 			return data;
 		},
+		async publicRpc(name, parameters = {}) {
+			if (!this.client) throw errorWith('Public leaderboard is not configured.', 'offline');
+			const { data, error } = await this.client.rpc(name, parameters);
+			if (error) throw responseError(error);
+			return data;
+		},
 		async send(result, key, owner) {
 			try {
 				const body = await this.rpc(
@@ -254,6 +263,13 @@
 			}
 		},
 		async submitResult(result) {
+			if (!Number.isSafeInteger(result.score) || result.score < 0 || result.score > MAX_SCORE) {
+				return {
+					saved: false,
+					rejected: true,
+					error: { code: 'invalid_result', message: 'Result score is outside the plausible gameplay range.' },
+				};
+			}
 			if (!this.isActiveWorld(result.worldId))
 				return { saved: false, local: true, reason: 'reserved-world' };
 			const key = this.queueKey(),
@@ -318,7 +334,7 @@
 		},
 		async leaderboard(worldId, levelId) {
 			return (
-				(await this.rpc('get_leaderboard', {
+				(await this.publicRpc('get_leaderboard', {
 					p_world_id: worldId,
 					p_level_id: levelId,
 				})) || []
@@ -326,7 +342,7 @@
 		},
 		async goatLeaderboard(worldId = null) {
 			return (
-				(await this.rpc('get_goat_leaderboard', {
+				(await this.publicRpc('get_goat_leaderboard', {
 					p_world_id: worldId,
 				})) || []
 			);

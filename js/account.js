@@ -27,7 +27,7 @@
 						? 'Cloud save is not confirmed; it will retry automatically when connected, or use Refresh account.'
 						: '') +
 					(!api.authAvailable
-						? ' GitHub sign-in is available after Supabase is configured, not in this local preview.'
+						? ' GitHub sign-in is unavailable in this preview.'
 						: ''),
 			);
 		} catch (error) {
@@ -40,6 +40,8 @@
 		byId('account-logout').hidden = !signedIn;
 		byId('cloud-details').hidden = !signedIn;
 		byId('account-sync').hidden = !signedIn;
+		byId('leaderboard-panel').hidden = !signedIn;
+		byId('leaderboard-guest-note').hidden = signedIn;
 	}
 	api.onChange = () => {
 		applyAccountUi();
@@ -330,10 +332,11 @@
 			if (signedIn) await sync();
 		} catch (error) {
 			api.accountId = null;
+			api.authAvailable = false;
 			PP.save.useAccount(null);
 			api.ready = true;
 			message(
-				'GitHub sign-in could not be checked. Playing locally only: ' +
+				'Online services could not be initialized. Playing locally only: ' +
 					error.message,
 			);
 		}

@@ -28,7 +28,7 @@ const surf = Object.assign({}, skate, {
   sky: ['#0d1a2e','#102540','#143358','#1f4a74','#2f6a94','#4a8fae','#78b8c8','#a9d6d6','#d9e8dd','#f2d9b6','#f3b47a','#ff9c5e'],
   sun: { show: true, cut: false },
   sea: { base:'#176a8a', line:'#5fd6e8', d1:'#125a76', d2:'#0e4660', wave:'rgba(255,255,255,.55)', wave2:'rgba(122,243,221,.35)', hi:'#ffffff', hi2:'#bffbf0' },
-  ground: { top:'#e8fbff', hi:'#ffffff', lo:'#7ad7ea', grain:'#bfeef7', grain2:'#ffffff', seam:'#9fe3f2', nail:'#5fc4dc', nailHi:'#ffffff', ledge:'#2fa9c9', ledge2:'#1f86a6', body:'#145e7d', beam:'#1d7a99', beamHi:'#2a94b5', beamLo:'#0f4b64', lattice:'#1a6f8d', foot:'#0c3a4e' },
+  ground: { style:'wave', top:'#e8fbff', hi:'#ffffff', lo:'#7ad7ea', grain:'#bfeef7', grain2:'#ffffff', seam:'#9fe3f2', nail:'#5fc4dc', nailHi:'#ffffff', ledge:'#2fa9c9', ledge2:'#1f86a6', body:'#145e7d', beam:'#1d7a99', beamHi:'#2a94b5', beamLo:'#0f4b64', lattice:'#1a6f8d', foot:'#0c3a4e' },
   block: { dark:'#5a3a1e', base:'#e0b27a', hi:'#f6d7a8', lo:'#b88a52', line:'#c99a60', line2:'#f0c892', bolt:'#5a3a1e', boltHi:'#fff0d0' },
   hazard: { name:'buoy', dark:'#6b1e1e', base:'#e2463f', hi:'#ff7a6b', lo:'#a52a2a', rib:'#c9372f', lid:'#fff4e0', lidLo:'#c9bfae' },
   crab: { name:'Jelly', verb:'Jelly Pop', base:'#b56cf0', hi:'#dba6ff', lo:'#7b3fb8', mid:'#9b54d8', spot:'#f0d6ff', eye:'#fff4e0' },
@@ -48,7 +48,7 @@ const snow = Object.assign({}, skate, {
   hazard: { name:'fence', dark:'#5a2a10', base:'#d9712b', hi:'#f29a4a', lo:'#a24f16', rib:'#b85d1d', lid:'#fff4e0', lidLo:'#c9bfae' },
   crab: { name:'Marmot', verb:'Marmot Stomp', base:'#a46a3a', hi:'#d19a63', lo:'#6e4320', mid:'#8c5a30', spot:'#e8c39a', eye:'#fff4e0' },
   gull: { name:'Raven', verb:'Raven Bonk', body:'#2a2740', shade:'#15131f', beak:'#6f7290', beakLo:'#4d5070', tail:'#15131f', tailHi:'#3a3650' },
-  far: 'ridge', mid: 'pine', lamps: false, flakes: true, playerSkin: 'snow', slope: 0.14,      // pull = slope × gradient (rows/col): a 1:2 pitch pulls 0.07 px/frame²
+  far: 'ridge', mid: 'pine', lamps: false, flakes: true, playerSkin: 'snow', slope: 0.14, climb: 1.25, traction: 0.14,      // pull = slope × gradient (rows/col): a 1:2 pitch pulls 0.07 px/frame²
   tricks: { Kickflip: 'Frontside 360', Heelflip: 'Backflip', 'Pop Shove-It': 'Method' },
   bag: { name:'snow block', dark:'#5a7cab', a:'#eaf2ff', b:'#d6e4f7', hi:'#ffffff', seam:'#9fb6d2' },
   clouds: { b:'#e6edf7', h:'#ffffff', t:'#ffffff', s:'#b7c6dc' },
@@ -65,7 +65,7 @@ const mtb = Object.assign({}, skate, {
   hazard: { name:'boulder', dark:'#3a3030', base:'#7a6c66', hi:'#a3948c', lo:'#54474a', rib:'#665a56', lid:'#8f7f78', lidLo:'#4d4042' },
   crab: { name:'Rattler', verb:'Rattler Hop', base:'#8c9a3a', hi:'#b8c65a', lo:'#5a6620', mid:'#75822c', spot:'#e2e88a', eye:'#fff4e0' },
   gull: { name:'Hawk', verb:'Hawk Bonk', body:'#6b4a2e', shade:'#3f2a18', beak:'#ffb35c', beakLo:'#d08a4a', tail:'#3f2a18', tailHi:'#8a6a4a' },
-  far: 'mesa', mid: 'sage', lamps: false, playerSkin: 'mtb', slope: 0.12,
+  far: 'mesa', mid: 'sage', lamps: false, playerSkin: 'mtb', slope: 0.10, climb: 1.7, traction: 0.17,
   tricks: { Kickflip: 'Tailwhip', Heelflip: 'Backflip', 'Pop Shove-It': 'Bar Spin' },
   clouds: { b:'#7a3a4a', h:'#b0576a', t:'#f0a070', s:'#4e2434' },
   silhouette: '#3a1526', silhouetteHi: '#56213a',

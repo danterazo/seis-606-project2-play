@@ -88,7 +88,7 @@ const LM = {
   rock: (T, x) => { ctx.fillStyle = T.silhouette; ctx.beginPath(); ctx.moveTo(x - 30, 150); ctx.lineTo(x - 22, 128); ctx.lineTo(x - 8, 118); ctx.lineTo(x + 12, 124); ctx.lineTo(x + 28, 150); ctx.fill(); R(x - 10, 120, 10, 2, T.silhouetteHi); R(x - 2, 126, 6, 1, T.silhouetteHi); },
   jetty: (T, x) => { const S = T.silhouette; for (let i = 0; i < 14; i++) R(x - 70 + i * 10, 142 - (i % 3), 10, 6 + (i % 3), S); R(x - 70, 140, 140, 1, T.silhouetteHi); R(x + 62, 130, 3, 12, S); R(x + 61, 128, 5, 3, B.teal); },
   cliff: (T, x, o) => { const S = T.silhouette, h = o.tall ? 60 : 36; ctx.fillStyle = S; ctx.beginPath(); ctx.moveTo(x - 70, 150); ctx.lineTo(x - 60, 150 - h + 6); ctx.lineTo(x - 30, 150 - h); ctx.lineTo(x + 20, 150 - h + 2); ctx.lineTo(x + 40, 150 - h + 14); ctx.lineTo(x + 60, 150); ctx.fill(); R(x - 30, 150 - h, 50, 2, T.silhouetteHi); D(x - 55, 150 - h + 12, 90, h - 12, T.silhouetteHi); },
-  radar: (T, x) => { R(x - 6, 92, 12, 10, T.silhouette); ctx.fillStyle = B.ink; ctx.beginPath(); ctx.arc(x, 86, 9, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#c9c3d9'; ctx.beginPath(); ctx.arc(x + 2, 88, 6, 0, Math.PI * 2); ctx.fill(); },
+  radar: (T, x) => { const S = T.silhouette; R(x - 1, 96, 2, 46, S); R(x - 8, 139, 16, 3, S); ctx.fillStyle = B.ink; ctx.beginPath(); ctx.ellipse(x, 87, 11, 7, -0.25, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#c9c3d9'; ctx.beginPath(); ctx.ellipse(x + 2, 88, 7, 4, -0.25, 0, Math.PI * 2); ctx.fill(); R(x - 1, 88, 2, 9, S); ctx.strokeStyle = S; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, 87, 13, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke(); },
   lighthouse: (T, x) => { const S = T.silhouette; R(x - 5, 100, 10, 50, S); R(x - 4, 100, 8, 50, '#d8dceb'); R(x - 4, 108, 8, 6, '#e2463f'); R(x - 4, 122, 8, 6, '#e2463f'); R(x - 4, 136, 8, 6, '#e2463f'); R(x - 6, 92, 12, 8, S); R(x - 4, 94, 8, 5, (G.frame >> 4) % 2 ? B.sunHi : B.sun); R(x - 7, 90, 14, 2, S); if ((G.frame >> 4) % 2) { ctx.globalAlpha = 0.25; ctx.fillStyle = B.sunHi; ctx.beginPath(); ctx.moveTo(x, 96); ctx.lineTo(x + 60, 80); ctx.lineTo(x + 60, 104); ctx.fill(); ctx.globalAlpha = 1; } },
   fort: (T, x) => { const S = T.silhouette; R(x - 30, 88, 60, 14, S); for (let i = 0; i < 8; i++) R(x - 30 + i * 8, 84, 4, 4, S); R(x - 28, 92, 56, 1, T.silhouetteHi); R(x - 6, 94, 4, 4, B.sun); R(x + 8, 94, 4, 4, B.sun); },
   gondola: (T, x) => { const S = T.silhouette; ctx.strokeStyle = S; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 90, 130); ctx.lineTo(x + 90, 70); ctx.stroke(); for (let i = -1; i <= 1; i++) { const tx = x + i * 70, ty = 130 - (tx - (x - 90)) / 180 * 60; R(tx - 2, ty - 2, 4, 150 - ty, S); R(tx - 6, ty - 3, 12, 3, S); } const t = (G.frame * 0.25) % 180, gx = x - 90 + t, gy = 130 - t / 180 * 60; R(gx - 4, gy + 1, 8, 8, S); R(gx - 3, gy + 2, 6, 3, B.teal); R(gx, gy - 1, 1, 3, S); },
@@ -226,7 +226,17 @@ function drawTiles(cx) {
     const ch = g[r][c]; if (ch === '.') continue;
     const x = c * TS - cx; let y = r * TS;
     const b = G.bumps.find(b => b.c === c && b.r === r); if (b) y -= Math.round(Math.sin((b.t / 10) * Math.PI) * 4);
-    if (ch === '#' && Gd.style === 'rock') {
+    if (ch === '#' && Gd.style === 'wave') {
+      const top = r === 0 || g[r - 1][c] !== '#';
+      R(x, y, 16, 16, Gd.body);
+      if (top) {
+        const crest = Math.round(Math.sin(c * 0.75 + f * 0.025) * 2), lip = Math.max(0, crest + 2);
+        ctx.fillStyle = Gd.top; ctx.beginPath(); ctx.moveTo(x, y + 7); ctx.quadraticCurveTo(x + 4, y + lip, x + 8, y + 4); ctx.quadraticCurveTo(x + 12, y + 7, x + 16, y + 2); ctx.lineTo(x + 16, y + 9); ctx.lineTo(x, y + 9); ctx.closePath(); ctx.fill();
+        R(x, y + 8, 16, 2, Gd.ledge); R(x, y + 10, 16, 1, Gd.ledge2); R(x + 3, y + lip + 1, 5, 1, Gd.hi); R(x + 10, y + 4, 4, 1, Gd.hi);
+      }
+      else if (c % 3 === 0) { R(x + 5, y, 6, 16, Gd.beam); R(x + 6, y, 1, 16, Gd.beamHi); }
+      else D(x, y, 16, 16, Gd.lattice);
+    } else if (ch === '#' && Gd.style === 'rock') {
       // sandstone: dirt cap with pebbles, then horizontal strata bands with dithered seams
       const top = r === 0 || g[r - 1][c] !== '#';
       R(x, y, 16, 16, Gd.body);
@@ -446,6 +456,17 @@ function drawFx(cx) {
   for (const o of G.parts) { const x = Math.round(o.x - cx), y = Math.round(o.y); if (o.t > 8) { R(x, y, 2, 2, o.c); R(x, y, 1, 1, B.ink); } else R(x, y, 1, 1, o.c); }
   for (const o of G.texts) { ctx.globalAlpha = Math.min(1, o.t / 15); txt(o.s, Math.round(o.x - cx), Math.round(o.y), o.c, 8, 'center'); ctx.globalAlpha = 1; }
 }
+function lockIcon(x, y, c) {
+  R(x + 2, y - 1, 7, 7, c);
+  R(x, y + 2, 11, 9, c);
+  R(x + 4, y, 3, 4, B.night);
+  R(x + 4, y + 5, 3, 3, B.night);
+}
+function tutorialIcon(x, y, c) {
+  R(x - 1, y - 1, 8, 10, B.night);
+  R(x, y, 2, 8, c); R(x + 2, y + 1, 2, 6, c); R(x + 4, y + 2, 2, 4, c); R(x + 6, y + 3, 1, 2, c);
+  R(x, y, 1, 8, '#ffffff');
+}
 function drawHUD() {
   const L = G.level, T = L.theme, w = L.world, idx = w.levels.indexOf(L.meta) + 1;
   ctx.fillStyle = 'rgba(18,14,34,.4)'; ctx.fillRect(0, 0, VW, 28); R(0, 28, VW, 1, 'rgba(255,244,224,.12)');
@@ -466,6 +487,9 @@ function drawHUD() {
     const names = G.combo.names.join(' + ').toUpperCase();
     ctx.fillStyle = 'rgba(18,14,34,.7)'; ctx.fillRect(0, VH - 34, VW, 34); R(0, VH - 34, VW, 1, B.teal); R(0, VH - 33, VW, 1, 'rgba(47,211,181,.3)');
     txt(names, VW / 2, VH - 30, B.teal, 8, 'center'); txt(G.combo.pts + ' x ' + G.combo.count, VW / 2, VH - 19, B.sun, 16, 'center');
+  } else if (G.pauseHint > 0 && G.state === 'play' && !G.paused && !G.tutorial) {
+    ctx.fillStyle = 'rgba(18,14,34,.65)'; ctx.fillRect(132, VH - 20, 136, 16);
+    txt('P / ESC TO PAUSE', VW / 2, VH - 16, B.dim, 8, 'center');
   }
 }
 function panel(h = 160, y = 40) {
@@ -484,7 +508,7 @@ function controlsCard(y) {
   const slope = G.level && G.level.theme.slope;
   const rows = PP.input.gamepad
     ? ['STICK / D-PAD  ROLL' + (slope ? ' (HOLD BACK TO BRAKE)' : ''), 'A  OLLIE (HOLD = HIGHER)', 'X IN THE AIR  ' + flip + '  (UP: ' + heel + ', DOWN: ' + shove + ')', 'LAND ON RAILS TO GRIND - LAND TO BANK A COMBO']
-    : ['ARROWS  ROLL' + (slope ? ' (HOLD BACK TO BRAKE)' : ''), 'SPACE  OLLIE (HOLD = HIGHER)', 'X IN THE AIR  ' + flip + '  (UP: ' + heel + ', DOWN: ' + shove + ')', 'LAND ON RAILS TO GRIND - LAND TO BANK A COMBO'];
+    : ['ARROWS  ROLL' + (slope ? ' (HOLD BACK TO BRAKE)' : ''), 'Z  OLLIE (HOLD = HIGHER)', 'X IN THE AIR  ' + flip + '  (UP: ' + heel + ', DOWN: ' + shove + ')', 'LAND ON RAILS TO GRIND - LAND TO BANK A COMBO'];
   lines(rows, y, B.ink, 14);
 }
 
@@ -501,22 +525,40 @@ function drawMenus() {
     txt('v' + PP.VERSION + (PP.input.gamepad ? '  GAMEPAD' : ''), VW - 8, VH - 12, 'rgba(169,156,200,.6)', 8, 'right');
   } else if (G.state === 'offer') {
     panel(); txt('NEW TO PIER PRESSURE?', VW / 2, 62, B.sun, 16, 'center');
-    lines(['PRACTICE PIER teaches rolling, ollies, tricks,', 'grinds and combos in about a minute.', 'Nothing is scored. You can come back any time:', 'press X on the world map.'], 92, B.ink, 13);
-    if (blink) txt(PP.input.gamepad ? 'A PRACTICE   B SKIP' : 'ENTER PRACTICE   ESC SKIP', VW / 2, 168, B.ink, 8, 'center');
+    lines(['PRACTICE PIER teaches rolling, ollies, tricks,', 'grinds and combos in about a minute.', 'Nothing is scored. You can come back any time by', 'choosing Practice Pier above World 1.'], 92, B.ink, 13);
+    if (blink) txt(PP.input.gamepad ? 'A PRACTICE   B SKIP' : 'ENTER PRACTICE   BACKSPACE SKIP', VW / 2, 168, B.ink, 8, 'center');
   } else if (G.state === 'story') {
     panel(); lines(G.story.lines, 60 + Math.max(0, (6 - G.story.lines.length) * 6), G.story.col || B.ink, 14);
-    if (G.story.t > 40 && blink) txt('ENTER', VW / 2, 180, B.dim, 8, 'center');
+    if (G.story.t > 20 && blink) txt('ENTER', VW / 2, 180, B.dim, 8, 'center');
   } else if (G.state === 'worlds') {
     panel(188, 26); txt('CHOOSE A WORLD', VW / 2, 34, B.sun, 8, 'center');
     const ws = PP.visibleWorlds();
+    const practiceSelected = G.menu.practice;
+    txt('WORLD', 52, 52, 'rgba(169,156,200,.7)');
+    txt('CLEARED', 292, 52, 'rgba(169,156,200,.7)', 8, 'right');
+    txt('STATUS', 352, 52, 'rgba(169,156,200,.7)', 8, 'right');
+    R(52, 62, VW - 104, 1, 'rgba(169,156,200,.25)');
+    const practiceY = 72;
+    if (practiceSelected) { R(40, practiceY - 4, VW - 80, 20, 'rgba(47,211,181,.16)'); R(40, practiceY - 4, 3, 20, B.teal); }
+    tutorialIcon(52, practiceY, practiceSelected ? B.teal : 'rgba(169,156,200,.6)');
+    txt('PRACTICE PIER', 70, practiceY, practiceSelected ? B.ink : B.dim);
+    txt('-', 292, practiceY, practiceSelected ? B.teal : 'rgba(169,156,200,.6)', 8, 'right');
+    txt('UNSCORED', 352, practiceY, practiceSelected ? B.teal : 'rgba(169,156,200,.6)', 8, 'right');
     ws.forEach((w, i) => {
-      const y = 52 + i * 24, sel = i === G.menu.wi, prog = w.levels.filter(l => S.levels[l.id] && S.levels[l.id].cleared).length, stars = w.levels.filter(l => S.levels[l.id] && S.levels[l.id].star).length;
+      const y = 92 + i * 20, sel = !practiceSelected && i === G.menu.wi, prog = w.levels.filter(l => S.levels[l.id] && S.levels[l.id].cleared).length, stars = w.levels.filter(l => S.levels[l.id] && S.levels[l.id].star).length, locked = PP.worldLocked(w, S);
       if (sel) { R(40, y - 4, VW - 80, 20, 'rgba(255,94,168,.18)'); R(40, y - 4, 3, 20, B.pink); }
-      txt(w.order + '  ' + w.name.toUpperCase() + (w.pending ? '  (PENDING)' : ''), 52, y, sel ? B.ink : B.dim);
-      txt(prog + '/' + w.levels.length, 268, y, prog === w.levels.length ? B.teal : B.dim); for (let k = 0; k < stars; k++) star(304 + k * 9, y + 4, 3.5, 1.5, B.gold);
+      txt(w.order + '  ' + w.name.toUpperCase() + (w.pending ? '  (PENDING)' : ''), 52, y, locked ? 'rgba(169,156,200,.45)' : sel ? B.ink : B.dim);
+      txt(prog + '/' + w.levels.length, 292, y, prog === w.levels.length ? B.teal : locked ? 'rgba(169,156,200,.45)' : B.dim, 8, 'right');
+      if (locked) { lockIcon(302, y + 2, 'rgba(169,156,200,.65)'); txt('LOCKED', 352, y, 'rgba(169,156,200,.45)', 8, 'right'); }
+      else if (G.menu.unlock === w.id) txt('UNLOCKED!', 352, y, blink ? B.teal : B.ink, 8, 'right');
+      else txt(stars + (stars === 1 ? ' STAR' : ' STARS'), 352, y, stars > 0 ? B.gold : (sel ? B.teal : B.dim), 8, 'right');
+      if (sel && locked) txt('CLEAR EVERY ' + ws[i - 1].short + ' LEVEL TO UNLOCK', VW / 2, 174, (G.menu.flash >> 3) % 2 ? B.ink : B.pink, 8, 'center');
     });
-    txt((G.skin === 'goat' ? 'SKIN: GOLDEN GOAT' : 'SKIN: ROOK') + (S.goat ? '  (G to switch)' : ''), VW / 2, 182, S.goat ? B.gold : B.dim, 8, 'center');
-    txt('ENTER select   X practice   ESC back', VW / 2, 196, 'rgba(169,156,200,.7)', 8, 'center');
+    const selected = ws[G.menu.wi], selectedLocked = !practiceSelected && PP.worldLocked(selected, S);
+    if (practiceSelected) txt('LEARN THE CONTROLS WITHOUT A SCORE - PRESS ENTER', VW / 2, 174, blink ? B.teal : B.ink, 8, 'center');
+    else if (!selectedLocked && G.menu.unlock === selected.id) txt('NEW WORLD UNLOCKED - PRESS ENTER', VW / 2, 174, blink ? B.teal : B.ink, 8, 'center');
+    txt((G.skin === 'goat' ? 'SKIN: GOLDEN GOAT' : 'SKIN: ROOK') + (S.goat ? '  (G to switch)' : ''), VW / 2, 184, S.goat ? B.gold : B.dim, 8, 'center');
+    txt(selectedLocked ? 'LOCKED   ESC back' : 'ENTER select   ESC back', VW / 2, 200, 'rgba(169,156,200,.7)', 8, 'center');
   } else if (G.state === 'levels') {
     const w = PP.visibleWorlds()[G.menu.wi];
     panel(188, 26); txt(('WORLD ' + w.order + ' · ' + w.name).toUpperCase(), VW / 2, 34, B.sun, 8, 'center');
@@ -524,8 +566,8 @@ function drawMenus() {
       const y = 52 + i * 22, sel = i === G.menu.li, rec = S.levels[l.id], locked = !PP.FLAGS.unlockAll && i > 0 && !(S.levels[w.levels[i - 1].id] && S.levels[w.levels[i - 1].id].cleared);
       if (sel) { R(40, y - 4, VW - 80, 19, 'rgba(47,211,181,.16)'); R(40, y - 4, 3, 19, B.teal); }
       const col = locked ? 'rgba(169,156,200,.45)' : sel ? B.ink : B.dim;
-      txt((w.order + '-' + (i + 1)) + '  ' + l.name.toUpperCase() + (l.boss ? '  BOSS' : '') + (l.dir < 0 ? '  <<' : ''), 52, y, col);
-      if (locked) txt('LOCKED', 300, y, 'rgba(169,156,200,.45)'); else if (rec && rec.cleared) { txt(String(rec.best).padStart(6, '0'), 290, y, B.teal); if (rec.star) star(352, y + 4, 4, 1.8, B.gold); }
+      txt((w.order + '-' + (i + 1)) + '  ' + l.name.toUpperCase() + (l.boss ? '  BOSS' : '') + (l.dir < 0 ? '  ←' : '  →'), 52, y, col);
+      if (locked) { lockIcon(286, y + 2, 'rgba(169,156,200,.65)'); txt('LOCKED', 352, y, 'rgba(169,156,200,.45)', 8, 'right'); } else if (rec && rec.cleared) { txt(String(rec.best).padStart(6, '0'), 290, y, B.teal); if (rec.star) star(352, y + 4, 4, 1.8, B.gold); }
       if (sel && !locked) txt(l.place.toUpperCase() + (l.draft ? '  ·  DRAFT' : ''), VW / 2, 166, 'rgba(169,156,200,.8)', 8, 'center');
       if (sel && locked) txt('CLEAR ' + w.levels[i - 1].name.toUpperCase() + ' TO UNLOCK', VW / 2, 166, (G.menu.flash >> 3) % 2 ? B.ink : B.pink, 8, 'center');
     });
@@ -554,7 +596,7 @@ function drawMenus() {
   } else if (G.state === 'play' && G.paused) {
     panel(); txt('PAUSED', VW / 2, 58, B.ink, 16, 'center');
     controlsCard(86);
-    txt(PP.input.gamepad ? 'START / B RESUME   X QUIT TO MAP' : 'P / ESC RESUME   X QUIT TO MAP', VW / 2, 168, B.dim, 8, 'center');
+    txt(PP.input.gamepad ? 'START / SELECT RESUME   B WORLD MAP' : 'P / ESC RESUME   BACKSPACE WORLD MAP', VW / 2, 168, B.dim, 8, 'center');
   }
 }
 

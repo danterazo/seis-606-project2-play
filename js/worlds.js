@@ -33,11 +33,11 @@ PP.WORLDS = [
   },
   {
     id: 'surfing', short: 'WAVE', name: 'Surfing', theme: 'surfing', order: 2,
-    blurb: 'Same board skills on the water. Each level runs the way its wave breaks, so some go left.',
+    blurb: 'Same board skills on rolling whitewater. Every surf level runs left to right for a consistent control direction.',
     levels: [
-      { id: 'surfing-01', name: 'Waimea Bay', place: 'North Shore, Oʻahu', dir: -1,
+      { id: 'surfing-01', name: 'Waimea Bay', place: 'North Shore, Oʻahu', dir: 1,
         landmarks: [{ type: 'rock', at: 0.3 }, { type: 'tower', at: 0.6 }, { type: 'peak', at: 0.85, green: true }] },
-      { id: 'surfing-02', name: 'Pipeline', place: 'Banzai Pipeline, Oʻahu', dir: -1,
+      { id: 'surfing-02', name: 'Pipeline', place: 'Banzai Pipeline, Oʻahu', dir: 1,
         landmarks: [{ type: 'tower', at: 0.3 }, { type: 'peak', at: 0.7, green: true }] },
       { id: 'surfing-03', name: 'The Wedge', place: 'Newport Beach, CA', dir: 1,
         landmarks: [{ type: 'jetty', at: 0.1 }, { type: 'pier', at: 0.7 }] },
@@ -99,6 +99,12 @@ PP.PRACTICE = (() => {
 })();
 PP.levelById = id => { for (const w of PP.WORLDS) for (const l of w.levels) if (l.id === id) return { world: w, level: l }; return null; };
 PP.visibleWorlds = () => PP.WORLDS.filter(w => !w.pending || PP.FLAGS.showPendingWorlds);
+PP.worldComplete = (world, save) => world.levels.every(level => save.levels[level.id] && save.levels[level.id].cleared);
+PP.worldLocked = (world, save) => {
+  if (PP.FLAGS.unlockAll) return false;
+  const worlds = PP.visibleWorlds(), index = worlds.indexOf(world);
+  return index > 0 && !PP.worldComplete(worlds[index - 1], save);
+};
 /* Build a level's runtime data: author function → mirror if dir<0 → attach manifest. */
 PP.buildLevel = (world, level) => {
   const fn = PP.LEVELS[level.id]; if (!fn) throw new Error('No level builder for ' + level.id);

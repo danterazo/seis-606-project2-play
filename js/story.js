@@ -14,8 +14,8 @@ PP.STORY = {
     'Nobody becomes the GOAT. You get built into one.',
   ],
   worldIntro: {
-    skateboarding: ['WORLD 1 · THE PIER', 'Learn the board. Learn to fall.', 'Five spots. One Shred Shack that', 'does not know your name. Yet.', '', 'New here? Press X on the world map to practice.'],
-    surfing: ['WORLD 2 · THE WAVE', 'Same board skills, new water.', 'Waves break left or right —', 'each level runs the way its wave breaks.', '', 'Waimea and Pipeline run right to left.'],
+    skateboarding: ['WORLD 1 · THE PIER', 'Learn the board. Learn to fall.', 'Five spots. One Shred Shack that', 'does not know your name. Yet.', '', 'New here? Choose Practice Pier above World 1.'],
+    surfing: ['WORLD 2 · THE WAVE', 'Same board skills, rolling whitewater.', 'Every wave runs left to right.', 'Read the lip, clear the buoys,', 'and hold a clean line.', 'The controls stay consistent.'],
     snowboarding: ['WORLD 3 · THE PEAK', 'Thinner air, longer falls.', 'From Tahoe to the Chugach.', 'The GOAT has been here.', '', 'Gravity pulls you downhill. Hold back to brake.'],
     'mountain-biking': ['WORLD 4 · THE TRAIL', 'Dirt, exposure, and the drop at', 'Virgin, Utah that decides it.', 'No one leaves Rampage the same.', '', 'Same buttons, bike tricks. Hold back to brake.'],
     wakeboarding: ['BONUS · THE LAKE', 'Pending team decision.', 'Playable for testing only.'],

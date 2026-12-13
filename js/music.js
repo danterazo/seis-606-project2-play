@@ -212,13 +212,14 @@ function tickScheduler() {
     S.step = (S.step + 1) % S.track.total; S.next += sl;
   }
 }
-function fadeBus(to, dt) { const g = bus.gain; g.cancelScheduledValues(ac.currentTime); g.setValueAtTime(Math.max(g.value, 0.0001), ac.currentTime); g.exponentialRampToValueAtTime(Math.max(to, 0.0001), ac.currentTime + dt); }
+function fadeGain(g, to, dt) { g.cancelScheduledValues(ac.currentTime); g.setValueAtTime(Math.max(g.value, 0.0001), ac.currentTime); g.exponentialRampToValueAtTime(Math.max(to, 0.0001), ac.currentTime + dt); }
+function fadeBus(to, dt) { if (bus) fadeGain(bus.gain, to, dt); }
 const MASTER = 0.9;
 
 PP.music = {
   init(ctx) {
     if (ac || !ctx) return; ac = ctx;
-    out = ac.createGain(); out.gain.value = MASTER; out.connect(ac.destination);
+    out = ac.createGain(); out.gain.value = enabled ? MASTER : 0.0001; out.connect(ac.destination);
     bus = ac.createGain(); bus.gain.value = 0.0001; bus.connect(out);
     noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const ch = noise.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
     const dl = ac.createDelay(1), fb = ac.createGain(), tone = ac.createBiquadFilter(), inp = ac.createGain();
@@ -241,7 +242,7 @@ PP.music = {
   setLayers(n) { S.layers = Math.max(S.floor || 0, n | 0); },
   setTempoScale(k) { S.tempo = k || 1; },
   setPaused(p) { paused = !!p; if (ac && bus && S.track) fadeBus(paused || !enabled ? 0.0001 : 1, 0.1); },
-  setEnabled(e) { enabled = !!e; if (ac && bus && S.track) fadeBus(enabled && !paused ? 1 : 0.0001, 0.1); },
+  setEnabled(e) { enabled = !!e; if (ac && out) fadeGain(out.gain, enabled ? MASTER : 0.0001, 0.1); if (ac && bus && S.track) fadeBus(enabled && !paused ? 1 : 0.0001, 0.1); },
   isEnabled() { return enabled; },
   now() { return { id: S.id, variant: S.variant }; },
   /* Offline render of a track to an AudioBuffer (for previews / exporting WAVs from the console):
@@ -268,69 +269,85 @@ PP.music = {
 /* ---------- self-wiring hook ----------
    Drop-in: needs only <script src="js/music.js"></script> in index.html — no engine edits, so it sits on
    top of whatever engine.js the repo has (login, backend, etc.). It starts its own AudioContext on the
-   first key / click / tap / gamepad button or stick, reads PP.G each frame to pick the track, and handles
-   N = music on/off (saved). Mute-all follows the engine's Sound button state (M key or click), so music and
-   effects can never disagree. Keys typed into form fields (e.g. the nickname box) are ignored. */
+   first control input or explicit Music-button click, reads PP.G each frame to pick the track, and handles
+   N = music on/off (saved). The engine's M / Effects control handles sound effects independently.
+   Keys typed into form fields (e.g. the nickname box) are ignored. */
 const KEY = 'pier-pressure.music.v1';
+const musicButton = document.getElementById('music');
 const localMode = location.protocol === 'file:' ||
   ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 const configuredDefault = PP.AUDIO_DEFAULT === undefined ? !localMode : PP.AUDIO_DEFAULT;
-let musicOn = !!configuredDefault, muteAll = false;
+let musicOn = !!configuredDefault, lastError = '';
 try {
-  const saved = localStorage.getItem(KEY);
-  if (saved === 'off') musicOn = false;
-  else if (saved === 'on' && configuredDefault) musicOn = true;
+  if (PP.AUDIO_DEFAULT !== false) {
+    const saved = localStorage.getItem(KEY);
+    if (saved === 'off') musicOn = false;
+    else if (saved === 'on') musicOn = true;
+  }
 } catch (_) {}
-const apply = () => PP.music.setEnabled(musicOn && !muteAll);
+function syncButton() {
+  if (!musicButton) return;
+  musicButton.textContent = 'Music: ' + (musicOn ? 'on' : 'off');
+  musicButton.setAttribute('aria-pressed', String(musicOn));
+}
+const apply = () => { PP.music.setEnabled(musicOn); syncButton(); };
 function setMusicOn(on) {
   musicOn = !!on;
-  try {
-    if (configuredDefault) localStorage.setItem(KEY, musicOn ? 'on' : 'off');
-    else localStorage.removeItem(KEY);
-  } catch (_) {}
+  try { localStorage.setItem(KEY, musicOn ? 'on' : 'off'); } catch (_) {}
   apply();
 }
-apply();
 function start() {
-  if (!ac) { try { PP.music.init(new (window.AudioContext || window.webkitAudioContext)()); apply(); } catch (_) { return; } }
-  if (ac.state === 'suspended') ac.resume().catch(() => {});
+  if (!musicOn) return;
+  if (!ac) { try { PP.music.init(new (window.AudioContext || window.webkitAudioContext)()); apply(); } catch (error) { console.error('[pier-pressure] music could not start', error); return; } }
+  if (ac.state === 'suspended') ac.resume().catch(error => console.error('[pier-pressure] music could not resume', error));
 }
-const typing = t => !!t && ((t.matches && t.matches('input,textarea,select')) || t.isContentEditable);   // same rule as input.js
+function toggleMusic() {
+  setMusicOn(!musicOn);
+  if (musicOn) start();
+}
+PP.music.toggle = toggleMusic;
+PP.music.isRequested = () => musicOn;
+PP.music.bindButton = button => {
+  if (!button) return;
+  button.addEventListener('click', () => { toggleMusic(); button.blur(); });
+};
+apply();
+const typing = t => !!t && ((t.matches && t.matches('input,textarea,select')) || t.isContentEditable);
+if (PP.input && PP.input.onFirst) PP.input.onFirst(start);
 addEventListener('keydown', e => {
   if (typing(e.target)) return;
-  start();
   if (e.repeat) return;
-  if (e.code === 'KeyN') setMusicOn(!musicOn);
+  if (e.code === 'KeyN') toggleMusic();
 }, true);
-addEventListener('pointerdown', () => { start(); }, true);
-/* Mute-all mirrors the engine's own state (it sets aria-pressed on #mute for both the M key and a click). */
-function syncMute() { const b = document.getElementById('mute'); const m = !!b && b.getAttribute('aria-pressed') === 'true'; if (m !== muteAll) { muteAll = m; if (ac) apply(); } }
 let padWas = false;
 function pick() {
   const G = PP.G; if (!G || !ac) return;
   const M = PP.music, st = G.state, L = G.level;
   M.setPaused(st === 'play' && !!G.paused);
-  if (st !== 'play') M.setTempoScale(1);                                    // hurry-up never outlives the level
+  if (st !== 'play') M.setTempoScale(1);
   if (st === 'title' || st === 'story') { M.play('title'); M.setLayers(1); }
   else if ((st === 'worlds' || st === 'levels') && L && L.world) { M.play(L.world.id, { variant: 0 }); M.setLayers(1); }
   else if (st === 'play' && L && L.world) {
-    if (G.p && G.p.dying) { M.stop(); return; }                               // death sting plays alone
+    if (G.p && G.p.dying) { M.stop(); return; }
     M.play(L.world.id, { variant: Math.max(0, L.world.levels.indexOf(L.meta)) });
     M.setLayers((L.meta && L.meta.boss) || (G.combo && G.combo.count >= 2) ? 3 : 2);
-    M.setTempoScale(G.time < 60 ? 1.1 : 1);                                  // hurry-up
+    M.setTempoScale(G.time < 60 ? 1.1 : 1);
   }
   else if (st === 'ending') { M.play('goat'); M.setLayers(2); }
-  else M.stop();                                                            // clear jingle / game over / unknown screens
+  else M.stop();
 }
 (function frame() {
   try {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     let any = false;
-    for (const g of pads) if (g && g.connected && (g.buttons.some(b => b.pressed) || Math.abs(g.axes[0] || 0) > 0.5 || Math.abs(g.axes[1] || 0) > 0.5)) any = true;   // same stick threshold as input.js
+    for (const g of pads) if (g && g.connected && (g.buttons.some(b => b.pressed) || Math.abs(g.axes[0] || 0) > 0.5 || Math.abs(g.axes[1] || 0) > 0.5)) any = true;
     if (any && !padWas) start(); padWas = any;
-    syncMute();
     pick();
-  } catch (e) { /* music must never break the game */ }
+  } catch (error) {
+    const message = String(error && (error.stack || error.message) || error);
+    if (message !== lastError) { lastError = message; console.error('[pier-pressure] music frame failed', error); }
+  }
   requestAnimationFrame(frame);
 })();
+
 })();

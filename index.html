@@ -13,7 +13,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Barlow:wght@400;600&display=swap"
     />
-    <link rel="stylesheet" href="css/style.css?v=0.9.1" />
+    <link rel="stylesheet" href="css/style.css?v=0.7.24" />
   </head>
   <body>
     <main class="wrap">
@@ -29,9 +29,14 @@
             rel="noopener"
           ></a>
         </div>
-        <button class="btn" id="mute" type="button" aria-pressed="false">
-          Sound: on
-        </button>
+        <div class="audio-controls" aria-label="Audio controls">
+          <button class="btn" id="mute" type="button" aria-pressed="true">
+            Effects: off
+          </button>
+          <button class="btn" id="music" type="button" aria-pressed="false">
+            Music: off
+          </button>
+        </div>
       </header>
 
       <div class="screen">
@@ -98,42 +103,48 @@
       </div>
 
       <section class="howto">
-        <div class="keys">
-          <div class="key">
-            <span class="cap">← → / A D</span
-            ><span
-              >Roll. Levels run the way the wave breaks — some go left.</span
-            >
-          </div>
-          <div class="key">
-            <span class="cap">Z / K / Space</span
-            ><span>Ollie. Hold it to go higher. ↑ / W also jumps.</span>
-          </div>
-          <div class="key">
-            <span class="cap">X / J</span
-            ><span
-              >Kickflip in the air. Hold ↑ / W for a Heelflip, ↓ / S for a Pop
-              Shove-It.</span
-            >
-          </div>
-          <div class="key">
-            <span class="cap">Enter</span
-            ><span
-              >Select · P / Esc pause (X quits from pause) · M sound · N music ·
-              G skin (once unlocked)</span
-            >
-          </div>
-          <div class="key">
-            <span class="cap">🎮</span
-            ><span
-              >Gamepad: stick/d-pad, A ollie, X trick, Start / Select pause, B
-              back</span
-            >
-          </div>
+        <div class="keys" aria-label="Keyboard and gamepad controls">
+          <section class="key-group control-card control-card-gameplay" aria-labelledby="gameplay-keys">
+            <h2 id="gameplay-keys">Game Controls</h2>
+            <div class="controls-table-wrap">
+              <table class="controls-table">
+                <thead>
+                  <tr><th scope="col">Action</th><th scope="col">Arrow keys</th><th scope="col">WASD / alt.</th><th scope="col">Gamepad</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row">Roll left</th><td><kbd>←</kbd></td><td><kbd>A</kbd></td><td><svg class="pad-svg pad-dpad" viewBox="0 0 24 24" aria-label="D-pad left" role="img"><path class="dpad-base" d="M8 2h8v6h6v8h-6v6H8v-6H2V8h6z"/><path class="dpad-hit" d="m8 9-4 3 4 3z"/></svg></td></tr>
+                  <tr><th scope="row">Roll right</th><td><kbd>→</kbd></td><td><kbd>D</kbd></td><td><svg class="pad-svg pad-dpad" viewBox="0 0 24 24" aria-label="D-pad right" role="img"><path class="dpad-base" d="M8 2h8v6h6v8h-6v6H8v-6H2V8h6z"/><path class="dpad-hit" d="m16 9 4 3-4 3z"/></svg></td></tr>
+                  <tr><th scope="row">Ollie</th><td><kbd>Z</kbd></td><td><kbd>K</kbd></td><td><svg class="pad-svg pad-a" viewBox="0 0 24 24" aria-label="A button" role="img"><circle cx="12" cy="12" r="11"/><text x="12" y="17">A</text></svg></td></tr>
+                  <tr><th scope="row">Jump higher</th><td>Hold <kbd>Z</kbd> or <kbd>↑</kbd></td><td>Hold <kbd>K</kbd> or <kbd>W</kbd></td><td>Hold <svg class="pad-svg pad-a" viewBox="0 0 24 24" aria-label="A button" role="img"><circle cx="12" cy="12" r="11"/><text x="12" y="17">A</text></svg></td></tr>
+                  <tr><th scope="row">Trick</th><td><kbd>X</kbd></td><td><kbd>J</kbd></td><td><svg class="pad-svg pad-x" viewBox="0 0 24 24" aria-label="X button" role="img"><circle cx="12" cy="12" r="11"/><text x="12" y="17">X</text></svg></td></tr>
+                  <tr><th scope="row">Heelflip</th><td><kbd>↑</kbd> + <kbd>X</kbd></td><td><kbd>W</kbd> + <kbd>J</kbd></td><td><svg class="pad-svg pad-dpad" viewBox="0 0 24 24" aria-label="D-pad up" role="img"><path class="dpad-base" d="M8 2h8v6h6v8h-6v6H8v-6H2V8h6z"/><path class="dpad-hit" d="m9 8 3-4 3 4z"/></svg> + <svg class="pad-svg pad-x" viewBox="0 0 24 24" aria-label="X button" role="img"><circle cx="12" cy="12" r="11"/><text x="12" y="17">X</text></svg></td></tr>
+                  <tr><th scope="row">Pop Shove-It</th><td><kbd>↓</kbd> + <kbd>X</kbd></td><td><kbd>S</kbd> + <kbd>J</kbd></td><td><svg class="pad-svg pad-dpad" viewBox="0 0 24 24" aria-label="D-pad down" role="img"><path class="dpad-base" d="M8 2h8v6h6v8h-6v6H8v-6H2V8h6z"/><path class="dpad-hit" d="m9 16 3 4 3-4z"/></svg> + <svg class="pad-svg pad-x" viewBox="0 0 24 24" aria-label="X button" role="img"><circle cx="12" cy="12" r="11"/><text x="12" y="17">X</text></svg></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="key-group control-card control-card-app" aria-labelledby="app-keys">
+            <h2 id="app-keys">App controls</h2>
+            <div class="app-controls-table-wrap">
+              <table class="controls-table app-controls-table">
+                <thead><tr><th scope="col">Action</th><th scope="col">Keyboard</th><th scope="col">Gamepad</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">Select / continue</th><td><kbd>Enter</kbd></td><td><svg class="pad-svg pad-start" viewBox="0 0 48 24" aria-label="Start button" role="img"><rect width="48" height="24" rx="5"/><text x="24" y="16">START</text></svg></td></tr>
+                  <tr><th scope="row">Pause / resume</th><td><kbd>Esc</kbd> or <kbd>P</kbd></td><td><span class="pad-icon-text pad-start">START</span> or <span class="pad-icon-text pad-select">SELECT</span></td></tr>
+                  <tr><th scope="row">Back / quit to world map (paused)</th><td><kbd>Backspace</kbd></td><td><svg class="pad-svg pad-b" viewBox="0 0 24 24" aria-label="B button" role="img"><circle cx="12" cy="12" r="11"/><text x="12" y="17">B</text></svg></td></tr>
+                  <tr><th scope="row">Sound effects</th><td><kbd>M</kbd></td><td><svg class="pad-svg pad-lb" viewBox="0 0 36 24" aria-label="Left bumper" role="img"><rect width="36" height="24" rx="6"/><text x="18" y="16">LB</text></svg></td></tr>
+                  <tr><th scope="row">Music</th><td><kbd>N</kbd></td><td><svg class="pad-svg pad-rb" viewBox="0 0 36 24" aria-label="Right bumper" role="img"><rect width="36" height="24" rx="6"/><text x="18" y="16">RB</text></svg></td></tr>
+                  <tr><th scope="row">Golden Goat skin</th><td><kbd>G</kbd></td><td><svg class="pad-svg pad-y" viewBox="0 0 24 24" aria-label="Y button" role="img"><circle cx="12" cy="12" r="11"/><text x="12" y="17">Y</text></svg></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
         </div>
         <p class="tip">
-          New? Press <strong>X</strong> on the world map for Practice Pier, a
-          one-minute tutorial. Land on a rail to grind it. Tap trick again after a flip to chain
+          New? Choose <strong>Practice Pier</strong> above World 1 for a one-minute
+          tutorial. Land on a rail to grind it. Tap trick again after a flip to chain
           another in the same jump. Tricks, grinds and stomps stack into a combo
           that pays out <strong>points × tricks</strong> when you land. Still
           flipping when you touch down? You bail and lose the combo. Hit a
@@ -188,11 +199,17 @@
             succeeds. Unsent results are counted above.
           </p>
           <ul id="personal-results"></ul>
+        </div>
+        <p class="tip" id="leaderboard-guest-note" role="note">
+          Leaderboard hidden: standings are available after GitHub sign-in.
+          Public guest access is intentionally not enabled for this release yet.
+        </p>
+        <div class="leaderboard-panel" id="leaderboard-panel" hidden>
           <h3>Leaderboard</h3>
           <p class="tip">
             Global GOAT Score adds your personal best from every active level.
             Each level counts once; clean stars and then levels cleared break
-            equal-score ties.
+            equal-score ties. Standings load automatically after sign-in.
           </p>
           <form id="leaderboard-form" class="leaderboard-filters">
             <label for="leaderboard-scope">
@@ -248,12 +265,12 @@
     <script src="js/worlds.js"></script>
     <script src="js/story.js"></script>
     <script src="js/api.js"></script>
-    <script src="js/input.js"></script>
-    <script src="js/render.js"></script>
+    <script src="js/input.js?v=0.7.24"></script>
+    <script src="js/render.js?v=0.7.24"></script>
     <!-- Optional local/deployment config. `make run` creates the git-ignored guest-mode default. -->
     <script src="config.js" onerror="this.remove()"></script>
-    <script src="js/music.js"></script>
-    <script src="js/engine.js"></script>
-    <script src="js/account.js?v=0.9.1"></script>
+    <script src="js/music.js?v=0.7.24"></script>
+    <script src="js/engine.js?v=0.7.24"></script>
+    <script src="js/account.js?v=0.7.24"></script>
   </body>
 </html>

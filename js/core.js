@@ -5,7 +5,7 @@ window.PP = {};
 (() => {
 const PP = window.PP;
 
-PP.VERSION = '0.6.0';
+PP.VERSION = '0.7.24';
 PP.C = { SCALE: 2, TS: 16, ROWS: 15, VW: 400, VH: 240, GY: 12, SOLID: '#B?UTS' };   // S = sandbag stack (solid, cosmetic variant of B)
 PP.DEV_CONTROLS = false;
 
@@ -79,13 +79,14 @@ PP.mirrorLevel = lvl => {
     F: (lvl.F || []).map(f => Object.assign({}, f, { fromC: m(f.toC), toC: m(f.fromC) })),
     flats: (lvl.flats || []).map(([a, b]) => [m(b), m(a)]),
     terrain: lvl.terrain, hm: lvl.hm ? Float64Array.from(lvl.hm).reverse() : undefined,
+    easterEggs: (lvl.easterEggs || []).map(p => ({ c: m(p.c), r: p.r })),
     startC: m(lvl.startC), startDrop: lvl.startDrop || 0, flagC: m(lvl.flagC), checkC: lvl.checkC < 0 ? -1 : m(lvl.checkC), shopC: m(lvl.shopC) - 6,
   };
 };
 
 /* Mirror helper for authored levels plus finish bookkeeping. */
 PP.finishLevel = (L, dir) => {
-  const out = { W: L.W, rows: L.rows || PP.C.ROWS, grid: L.grid, E: L.E, K: L.K, F: L.F || [], flats: L.flats || [], terrain: !!L.terrain, hm: L.hm, startC: L.startC, startDrop: L.startDrop || 0, flagC: L.flagC, checkC: L.checkC, shopC: L.shopC };
+  const out = { W: L.W, rows: L.rows || PP.C.ROWS, grid: L.grid, E: L.E, K: L.K, F: L.F || [], flats: L.flats || [], terrain: !!L.terrain, hm: L.hm, easterEggs: L.easterEggs || [], startC: L.startC, startDrop: L.startDrop || 0, flagC: L.flagC, checkC: L.checkC, shopC: L.shopC };
   return dir < 0 ? PP.mirrorLevel(out) : out;
 };
 
@@ -114,11 +115,11 @@ PP.Trail = function Trail(W, rows, startRow = 4) {
   const E = [], K = [], F = [], flats = [];
   /* Tiles and flyers are placed against the FINAL terrain in finish(): a put() right after drop() or ahead of the
      cursor used to read ground that wasn't built yet and fell to the bottom row, buried under the hill. */
-  const placements = [], flyers = [];
+  const placements = [], flyers = [], easterEggs = [];
   let c = 0, h = startRow;
   const setSeg = (c0, c1, h0, h1) => { const x0 = c0 * TS, x1 = c1 * TS; for (let x = x0; x <= Math.min(PX, x1); x++) { const t = x1 === x0 ? 0 : (x - x0) / (x1 - x0); hm[x] = (h0 + (h1 - h0) * t) * TS; } };
   const api = {
-    W, rows, grid: g, E, K, F, flats, hm, terrain: true, startC: 2, startDrop: 0, flagC: W - 16, checkC: -1, shopC: W - 11,
+    W, rows, grid: g, E, K, F, flats, hm, easterEggs, terrain: true, startC: 2, startDrop: 0, flagC: W - 16, checkC: -1, shopC: W - 11,
     get c() { return c; }, get h() { return h; },
     run(n, grad) { setSeg(c, c + n, h, h + grad * n); c += n; h += grad * n; return api; },
     flat(n) { flats.push([c, c + n - 1]); return api.run(n, 0); },
@@ -127,7 +128,8 @@ PP.Trail = function Trail(W, rows, startRow = 4) {
     kick() { K.push(c); setSeg(c, c + 1, h, h); c += 1; return api; },
     surfRow(col) { const v = hm[Math.min(PX, Math.max(0, col * TS + 8))]; return Number.isFinite(v) ? Math.floor(v / TS) : g.length; },
     put(ch, dc, up) { placements.push([ch, c + dc, up]); return api; },
-    coins(dc, n, up) { for (let i = 0; i < n; i++) api.put('o', dc + i, up + Math.round(2.5 * Math.sin((i + 0.5) / n * Math.PI))); return api; },
+    coins(dc, n, up) { for (let i = 0; i < n; i++) placements.push(['o', c + dc + i, up + Math.round(2.5 * Math.sin((i + 0.5) / n * Math.PI)), h]); return api; },
+    pitCoin(dc, down = 6) { placements.push(['o', c + dc, -down, h, true]); return api; },
     bags(dc, hgt) { for (let i = 1; i <= hgt; i++) api.put('S', dc, i); return api; },
     hazard(dc, hgt = 1) { for (let i = 1; i <= hgt; i++) api.put('T', dc, i); return api; },
     block(dc, hgt = 1) { for (let i = 1; i <= hgt; i++) api.put('B', dc, i); return api; },
@@ -145,9 +147,12 @@ PP.Trail = function Trail(W, rows, startRow = 4) {
       const need = Math.ceil(maxH / TS) + 7;                       // room under the lowest ground for the body/strata
       while (g.length < need) g.push(Array(W).fill('.'));
       api.rows = g.length;
-      for (const [ch, col, up] of placements) {                    // skip columns over a gap (no ground to stand on)
-        if (col < 0 || col >= W || !Number.isFinite(hm[Math.min(PX, col * TS + 8)])) continue;
-        const r = api.surfRow(col) - up; if (r >= 0 && r < g.length) g[r][col] = ch;
+      for (const [ch, col, up, anchor, egg] of placements) {
+        if (col < 0 || col >= W) continue;
+        const hasGround = Number.isFinite(hm[Math.min(PX, col * TS + 8)]);
+        if (anchor === undefined && !hasGround) continue;
+        const r = Math.round(anchor === undefined ? api.surfRow(col) - up : anchor - up);
+        if (r >= 0 && r < g.length) { g[r][col] = ch; if (egg) easterEggs.push({ c: col, r }); }
       }
       for (const [e, up] of flyers) e[2] = Math.max(0, api.surfRow(e[1]) - up);
       return api;

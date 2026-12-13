@@ -10,8 +10,8 @@ const G = PP.G = {
   state: 'title', paused: false, frame: 0, camX: 0, camY: 0,
   score: 0, coins: 0, lives: 3, time: 300, checkpoint: false,
   p: null, combo: null, clear: null, level: null, enemies: [], kickers: [], bumps: [], pops: [], parts: [], texts: [],
-  menu: { wi: 0, li: 0, flash: 0 }, story: null, ending: null, attempt: null, result: null, saveStatus: null,
-  save: PP.save.load(), skin: 'rook', tutorial: null, notice: null, epoch: 0,
+  menu: { wi: 0, li: 0, flash: 0, unlock: null, practice: false }, story: null, ending: null, attempt: null, result: null, saveStatus: null,
+  save: PP.save.load(), skin: 'rook', tutorial: null, notice: null, epoch: 0, pauseHint: 0,
 };
 G.skin = G.save.skin || 'rook';
 
@@ -41,21 +41,23 @@ const muteBtn = document.getElementById('mute');
 function setMuted(value) {
   muted = !!value;
   if (muteBtn) {
-    muteBtn.textContent = 'Sound: ' + (muted ? 'off' : 'on');
+    muteBtn.textContent = 'Effects: ' + (muted ? 'off' : 'on');
     muteBtn.setAttribute('aria-pressed', String(muted));
   }
 }
 function toggleMute() { setMuted(!muted); }
+PP.audio = { init: initAudio, setMuted, toggleMute, isMuted: () => muted };
 if (muteBtn) {
   setMuted(muted);
   muteBtn.addEventListener('click', () => {
-    const wasReady = !!ac;
-    if (!initAudio()) return;
-    setMuted(wasReady ? !muted : false);
+    initAudio();
+    toggleMute();
     muteBtn.blur();
   });
 }
 I.onFirst(initAudio);
+const musicBtn = document.getElementById('music');
+if (PP.music && PP.music.bindButton) PP.music.bindButton(musicBtn);
 
 /* ---------- level loading ---------- */
 const tile = (c, r) => (r < 0 || r >= rows() || c < 0 || c >= G.level.W) ? '.' : G.level.grid[r][c];
@@ -82,21 +84,22 @@ function loadLevel(world, level) {
   L.flatAt = c => c >= 0 && c < L.W && flat[c] === 1;
   for (const f of L.F) f.done = false;
   G.enemies = L.E.map(e => e[0] === 'crab'
-    ? { type: 'crab', x: e[1] * TS + 1, y: Math.round(surf(e[1]) * TS) - 10, w: 14, h: 10, vx: -0.45 * L.dir, vy: 0, ground: false, active: false, dead: false, deadT: 0, gone: false }
+    ? { type: 'crab', x: e[1] * TS + 1, y: Math.round(surf(e[1]) * TS) - 10, w: 14, h: 10, vx: -0.45 * L.dir, vy: 0, ground: false, active: false, dead: false, deadT: 0, gone: false,
+        ...(level.practice ? { tutorialRetry: true, spawnX: e[1] * TS + 1, spawnY: Math.round(surf(e[1]) * TS) - 10, spawnVx: -0.45 * L.dir } : {}) }
     : { type: 'gull', x: e[1] * TS, by: e[2] * TS, y: e[2] * TS, w: 14, h: 9, vx: -0.75 * L.dir, vy: 0, t: 0, active: false, dead: false, gone: false });
   G.kickers = L.K.map(c => ({ x: c * TS, y: Math.round(surf(c) * TS) - 10, w: 16, h: 10 }));
   G.bumps = []; G.pops = []; G.parts = []; G.texts = [];
 }
 function newPlayer(x, y) { return { x, y: y - 22, w: 10, h: 22, vx: 0, vy: 0, onGround: true, onRail: false, facing: G.level.dir, flip: 0, flipMax: TRICK_FRAMES, trick: '', bail: 0, coyote: 0, jumpBuf: 0, dying: 0, hidden: false, noCut: false, airFrom: x, started: false }; }
 function resetCombo() { G.combo = { count: 0, pts: 0, names: [] }; }
-const TOP_SPEED = 3.1, SLOPE_BONUS = 0.5;   // steep-slope cap 3.6 px/frame (was 4.0): more time to react to obstacles
+const TOP_SPEED = 3.1, SLOPE_BONUS = 0.5, KICKER_LIFT = 8;   // 3.6 px/frame slope cap; kicker arc lines up with authored coins
 function camTarget() { const k = 0.1 * Math.min(1, Math.abs(G.p.vx) / (TOP_SPEED + SLOPE_BONUS)); return G.p.x - VW * (G.level.dir > 0 ? 0.38 - k : 0.62 + k); }
 function camTargetY() { return Math.max(0, Math.min(rows() * TS - VH, G.p.y + G.p.h - VH * 0.6)); }
 function placePlayer(c, drop = 0) { G.p = newPlayer(c * TS + 3, G.level.surfY(c) - drop * TS); if (drop) { G.p.onGround = false; G.p.airFrom = G.p.x; } G.camX = Math.max(0, Math.min(G.level.W * TS - VW, camTarget())); G.camY = camTargetY(); }
 function startLevel(world, level) {
   loadLevel(world, level);
   G.score = 0; G.coins = 0; G.lives = 3; G.checkpoint = false; G.time = level.boss ? 400 : 300; G.paused = false;
-  G.tutorial = level.practice ? { step: 0, flash: 0, t: 0 } : null;
+  G.tutorial = level.practice ? { step: 0, flash: 0, t: 0 } : null; G.pauseHint = 300;
   G.attempt = { collisions: 0, startedAt: Date.now() }; G.result = null; G.saveStatus = null;
   resetCombo(); placePlayer(G.level.startC, G.level.startDrop); G.state = 'play';
 }
@@ -108,8 +111,8 @@ function say(s, x, y, c) { G.texts.push({ s, x, y, t: 50, c }); }
 const AIR_TRICKS = ['Kickflip', 'Heelflip', 'Pop Shove-It'];
 const PRACTICE_STEPS = [
   { kb: 'HOLD RIGHT ARROW TO ROLL', pad: 'PUSH THE STICK RIGHT TO ROLL', done: () => G.p.x > (G.level.startC + 6) * TS },
-  { kb: 'PRESS SPACE TO OLLIE OVER THE CRATE', pad: 'PRESS A TO OLLIE OVER THE CRATE', done: () => G.p.x > (G.level.meta.marks.crate + 1) * TS },
-  { kb: 'HOLD SPACE TO GO HIGHER - CLEAR THE STACK', pad: 'HOLD A TO GO HIGHER - CLEAR THE STACK', done: () => G.p.x > (G.level.meta.marks.stack + 2) * TS },
+  { kb: 'PRESS Z TO OLLIE OVER THE CRATE', pad: 'PRESS A TO OLLIE OVER THE CRATE', done: () => G.p.x > (G.level.meta.marks.crate + 1) * TS },
+  { kb: 'HOLD Z TO GO HIGHER - CLEAR THE STACK', pad: 'HOLD A TO GO HIGHER - CLEAR THE STACK', done: () => G.p.x > (G.level.meta.marks.stack + 2) * TS },
   { kb: 'IN THE AIR PRESS X FOR A KICKFLIP, THEN LAND', pad: 'IN THE AIR PRESS X FOR A KICKFLIP, THEN LAND', event: 'bank', test: c => c.names.some(n => AIR_TRICKS.includes(n)), until: 'trick' },
   { kb: 'JUMP ONTO THE RAIL AND LAND ON IT TO GRIND', pad: 'JUMP ONTO THE RAIL AND LAND ON IT TO GRIND', event: 'grind', until: 'grind' },
   { kb: 'TWO TRICKS IN ONE JUMP, THEN LAND: A COMBO', pad: 'TWO TRICKS IN ONE JUMP, THEN LAND: A COMBO', event: 'bank', test: c => c.count >= 2, until: 'combo' },
@@ -132,7 +135,7 @@ function startPractice() { const P = PP.PRACTICE; if (P) startLevel(P.world, P.l
    the account that earned them. */
 function accountSwitched() {
   G.epoch = PP.API.epoch || 0; G.save = PP.save.load(); G.skin = G.save.skin || 'rook';
-  G.paused = false; G.tutorial = null; G.attempt = null; G.result = null; G.saveStatus = null;
+  G.paused = false; G.tutorial = null; G.attempt = null; G.result = null; G.saveStatus = null; G.pauseHint = 0; G.menu.unlock = null;
   G.notice = { text: PP.API.accountId ? 'SIGNED IN - YOUR SAVE IS LOADED' : 'SIGNED OUT - PLAYING AS GUEST', t: 300 };
   G.state = 'title'; backdrop(PP.WORLDS[0]);
 }
@@ -195,11 +198,11 @@ function stepPlayer(inp) {
   const onSlope = Math.abs(grad) > 0.04, slope = onSlope && p.onGround ? (G.level.theme.slope || 0) * grad : 0;
   const vmax = TOP_SPEED + (onSlope ? SLOPE_BONUS * Math.min(1, Math.abs(grad)) : 0), downDir = Math.sign(grad) || dirL;
   if (p.onRail) { p.vx = p.facing * Math.max(Math.abs(p.vx), 2.3); }
-  else { const acc = p.onGround ? 0.13 : 0.09;
+  else { const acc = p.onGround ? (G.level.theme.traction || 0.13) : 0.09;
     if (dir) { p.vx += dir * acc; if (p.onGround && Math.sign(p.vx) !== dir) p.vx += dir * 0.15; p.facing = dir; }
     else if (p.onGround && !slope) { p.vx *= 0.86; if (Math.abs(p.vx) < 0.04) p.vx = 0; }
     if (slope) p.vx += slope;
-    const climbCap = 1.2 * Math.min(1, Math.abs(grad) * 2);
+    const climbCap = (G.level.theme.climb || 1.2) * Math.min(1, Math.abs(grad) * 2);
     if (onSlope && p.onGround && p.vx * downDir < -climbCap) p.vx += (-climbCap * downDir - p.vx) * 0.12;   // momentum carries into a climb, then bleeds to crawl speed; never ride up a steep face
     p.vx = Math.max(-vmax, Math.min(vmax, p.vx)); }
   if (p.jumpBuf > 0 && p.coyote > 0 && p.bail === 0) { const fromRail = p.onRail; p.vy = -6.5; p.jumpBuf = 0; p.coyote = 0; p.onGround = false; p.onRail = false; p.noCut = false; sfx.jump(); tutorialEvent('jump'); if (fromRail) addTrick('Rail Pop', 30); }
@@ -216,7 +219,7 @@ function stepPlayer(inp) {
   moveX(); moveY();
   if (p.onGround && !wasGround) { if (p.flip > TRICK_LANDING_GRACE) doBail(); else { p.flip = 0; bankCombo(); } }
   if (p.onRail && !wasRail) { if (p.vx !== 0) p.facing = p.vx < 0 ? -1 : 1; if (p.flip > TRICK_LANDING_GRACE) { doBail(); p.onRail = false; p.vy = -2; } else { p.flip = 0; addTrick('50-50 Grind', 50); tutorialEvent('grind'); } }
-  for (const k of G.kickers) if (p.vx * dirL > 0.8 && p.vy >= 0 && overlap(p, k)) { p.vy = -8.6; p.onGround = false; p.coyote = 0; p.noCut = true; addTrick('Launch', 25); sfx.launch(); burst(k.x + (dirL > 0 ? 14 : 2), k.y, ['#ffd9a0', PP.BRAND.sun], 6); }
+  for (const k of G.kickers) if (p.vx * dirL > 0.8 && p.vy >= 0 && overlap(p, k)) { p.vy = -KICKER_LIFT; p.onGround = false; p.coyote = 0; p.noCut = true; addTrick('Launch', 25); sfx.launch(); burst(k.x + (dirL > 0 ? 14 : 2), k.y, ['#ffd9a0', PP.BRAND.sun], 6); }
   if (p.onRail) { G.combo.pts += 2; if (G.frame % 2 === 0) G.parts.push({ x: p.x + (p.facing > 0 ? 0 : p.w), y: p.y + p.h - 2, vx: -p.facing * Math.random() * 1.6, vy: -Math.random() * 1.4, g: 0.15, t: 14, c: ['#fff2a8', PP.BRAND.sun, '#ff7a2f'][G.frame % 3] }); if (G.frame % 6 === 0) sfx.grind(); }
   if (p.y > rows() * TS + 10) die();
   // named features: take-off point is remembered when leaving the ground; checked on landing
@@ -252,15 +255,20 @@ function updateEnemies() {
     if (!e.active) { if (e.x < G.camX + VW + 32 && e.x + e.w > G.camX - 32) e.active = true; else continue; }
     if (e.dead) { if (e.flung) { e.vy += 0.3; e.y += e.vy; if (e.y > VH + 40) e.gone = true; } else if (--e.deadT <= 0) e.gone = true; continue; }
     if (e.type === 'crab') updateCrab(e); else { e.t++; e.x += e.vx; e.y = e.by + Math.sin(e.t * 0.07) * 10; }
-    if (e.x < G.camX - 140 || e.x > G.camX + VW + 140) e.gone = true;
+    if (e.x < G.camX - 140 || e.x > G.camX + VW + 140) {
+      if (e.tutorialRetry) {
+        e.x = e.spawnX; e.y = e.spawnY; e.vx = e.spawnVx; e.vy = 0;
+        e.ground = false; e.active = false; e.gone = false;
+      } else e.gone = true;
+    }
   }
 }
 
 /* ---------- play ---------- */
 function updatePlay() {
   const p = G.p, L = G.level, P = I.pressed;
-  if (!G.paused) { if (P.pause || P.back || P.start) { G.paused = true; sfx.menu(); return; } }
-  else { if (P.trick) { G.paused = false; if (G.level && G.level.meta.practice) { G.tutorial = null; toWorlds(); } else toLevels(); } else if (P.pause || P.back || P.start || P.jump) G.paused = false; return; }
+  if (!G.paused) { if (P.pause || P.start) { G.paused = true; G.pauseHint = 0; sfx.menu(); return; } }
+  else { if (P.back) { G.paused = false; G.tutorial = null; toWorlds(); } else if (P.pause || P.start || P.jump) G.paused = false; return; }
   if (p.dying) { p.dying++; p.vy = Math.min(p.vy + 0.3, 8); p.y += p.vy; updateFx(); if (p.dying > 110) { G.lives--; if (G.lives <= 0) G.state = 'over'; else respawn(); } return; }
   const grounded = p.coyote > 0 || p.onGround || p.onRail;
   stepPlayer({ dir: (I.down('right') ? 1 : 0) - (I.down('left') ? 1 : 0), jumpP: P.jump || (P.up && grounded), jumpH: I.down('jump') || I.down('up'), trickP: P.trick, vert: I.down('up') ? -1 : I.down('down') ? 1 : 0 });
@@ -284,6 +292,7 @@ function updatePlay() {
     if (G.tutorial) tutorialTick();
     else if (G.frame % 24 === 0) { G.time--; if (G.time === 100) say('HURRY UP!', p.x + p.w / 2, p.y - 20, PP.BRAND.pink); if (G.time <= 0) { G.time = 0; die(); } }
   }
+  if (G.pauseHint > 0) G.pauseHint--;
   updateFx(); updateCam();
 }
 
@@ -320,10 +329,14 @@ function updateClear() {
       if (L.meta.practice) { G.tutorial = null; toWorlds(); }
       else if (L.meta.final && allCleared() && !G.save.goat) { G.state = 'ending'; G.ending = { t: 0 }; sfx.goat(); }
       else if (i + 1 < w.levels.length) startLevel(w, w.levels[i + 1]);
-      else { const extra = L.meta.final && !G.save.goat ? ['', 'Clear every world to become the GOAT.'] : []; showStory(PP.STORY.worldClear[w.id].concat(extra), () => toWorlds()); }
+      else {
+        const worlds = PP.visibleWorlds(), wi = worlds.indexOf(w), next = worlds[wi + 1], completed = PP.worldComplete(w, G.save);
+        const extra = completed && next ? ['', next.name.toUpperCase() + ' UNLOCKED!'] : (L.meta.final && !G.save.goat ? ['', 'Clear every world to become the GOAT.'] : []);
+        showStory(PP.STORY.worldClear[w.id].concat(extra), () => { if (next && completed) G.menu.unlock = next.id; toWorlds(next && completed ? next.id : w.id); });
+      }
     }
   }
-  updateCam();
+  if (G.p && G.state === 'clear') updateCam();
 }
 function updateEnding() {
   G.ending.t++; updateFx();
@@ -334,14 +347,14 @@ function updateEnding() {
 /* ---------- menus & story ---------- */
 function backdrop(world) { const lvl = world.levels[0]; loadLevel(world, lvl); G.p = null; G.camX = 0; G.camY = Math.max(0, Math.min(G.level.rows * TS - VH, G.level.surfY(G.level.startC) - VH * 0.65)); }
 function showStory(linesArr, next, col) { G.story = { lines: linesArr, t: 0, next, col }; G.state = 'story'; }
-function toWorlds() { G.state = 'worlds'; const ws = PP.visibleWorlds(); G.menu.wi = Math.min(G.menu.wi, ws.length - 1); backdrop(ws[G.menu.wi]); }
+function toWorlds(preferredId) { G.state = 'worlds'; G.menu.practice = false; const ws = PP.visibleWorlds(); if (preferredId) { const index = ws.findIndex(w => w.id === preferredId); if (index >= 0) G.menu.wi = index; } G.menu.wi = Math.min(G.menu.wi, ws.length - 1); if (PP.worldLocked(ws[G.menu.wi], G.save)) G.menu.wi = Math.max(0, ws.findIndex(w => !PP.worldLocked(w, G.save))); backdrop(ws[G.menu.wi]); }
 function toLevels() {
   const w = PP.visibleWorlds()[G.menu.wi]; G.state = 'levels'; G.paused = false;
   let li = 0; for (let i = 0; i < w.levels.length; i++) { const r = G.save.levels[w.levels[i].id]; if (r && r.cleared) li = Math.min(i + 1, w.levels.length - 1); else break; }
   G.menu.li = G.level && G.level.world === w ? w.levels.indexOf(G.level.meta) : li; if (G.menu.li < 0) G.menu.li = li;
   backdrop(w);
 }
-/* First launch: after the intro, offer Practice Pier once (it stays available with X on the world map). */
+/* First launch: after the intro, offer Practice Pier once (it stays selectable on the world map). */
 function afterIntro() {
   if (PP.PRACTICE && !PP.FLAGS.skipStory && !G.save.tutorialDone && !G.save.tutorialOffered) { G.save.tutorialOffered = true; PP.save.store(G.save); G.state = 'offer'; }
   else toWorlds();
@@ -349,20 +362,30 @@ function afterIntro() {
 function levelLocked(w, i) { return !PP.FLAGS.unlockAll && i > 0 && !(G.save.levels[w.levels[i - 1].id] && G.save.levels[w.levels[i - 1].id].cleared); }
 function updateMenus() {
   const P = I.pressed; G.camX += 0.6; if (G.camX > G.level.W * TS - VW) G.camX = 0; updateFx(); updateEnemies();
-  if (G.state === 'title') { if (P.start || P.jump) { if (PP.FLAGS.skipStory || G.save.seenIntro) afterIntro(); else { G.save.seenIntro = true; PP.save.store(G.save); showStory(PP.STORY.intro, afterIntro); } } return; }
+  if (G.state === 'title') { if (P.start || P.jump) { if (!G.save.seenIntro) { G.save.seenIntro = true; PP.save.store(G.save); } afterIntro(); } return; }
   if (G.state === 'offer') { if (P.start || P.jump) startPractice(); else if (P.back) toWorlds(); return; }
   if (G.state === 'story') { G.story.t++; if (G.story.t > 20 && (P.start || P.jump || P.back)) { const n = G.story.next; G.story = null; n(); } return; }
   const ws = PP.visibleWorlds();
   if (G.state === 'worlds') {
-    if (P.up || P.down) { G.menu.wi = (G.menu.wi + (P.down ? 1 : -1) + ws.length) % ws.length; backdrop(ws[G.menu.wi]); sfx.menu(); }
+    if (P.up || P.down) {
+      let position = G.menu.practice ? 0 : G.menu.wi + 1;
+      position = (position + (P.down ? 1 : -1) + ws.length + 1) % (ws.length + 1);
+      if (position === 0) { G.menu.practice = true; G.menu.wi = 0; backdrop(ws[0]); }
+      else { G.menu.practice = false; G.menu.wi = position - 1; backdrop(ws[G.menu.wi]); }
+      G.menu.flash = 0; sfx.menu();
+    }
     if (P.skin && G.save.goat) { G.skin = G.skin === 'goat' ? 'rook' : 'goat'; G.save.skin = G.skin; PP.save.store(G.save); sfx.menu(); }
-    if (P.start || P.jump) toLevels();
-    else if (P.trick) startPractice();
+    if (P.start || P.jump) {
+      if (G.menu.practice) startPractice();
+      else { const selected = ws[G.menu.wi]; if (PP.worldLocked(selected, G.save)) { sfx.bump(); G.menu.flash = 90; return; } G.menu.unlock = null; toLevels(); }
+    }
     if (P.back) G.state = 'title';
+    if (G.menu.flash > 0) G.menu.flash--;
     return;
   }
   if (G.state === 'levels') {
     const w = ws[G.menu.wi];
+    if (PP.worldLocked(w, G.save)) { toWorlds(); return; }
     if (P.up || P.down) { G.menu.li = (G.menu.li + (P.down ? 1 : -1) + w.levels.length) % w.levels.length; sfx.menu(); }
     if (P.back) toWorlds();
     if (G.menu.flash > 0) G.menu.flash--;
@@ -375,11 +398,13 @@ function updateMenus() {
 
 /* ---------- main loop ---------- */
 function update() {
-  if (!PP.API.ready) { I.endTick(); return; }
+  I.tick();
+  if (!PP.API.ready) return;               // keep the first click/key queued while account state initializes
   if ((PP.API.epoch || 0) !== G.epoch) accountSwitched();
-  G.frame++; I.tick();
+  G.frame++;
   if (G.notice && --G.notice.t <= 0) G.notice = null;
   if (I.pressed.mute) toggleMute();
+  if (I.pressed.music && PP.music && PP.music.toggle) PP.music.toggle();
   if (G.state === 'play') updatePlay();
   else if (G.state === 'clear') updateClear();
   else if (G.state === 'ending') updateEnding();
@@ -413,7 +438,8 @@ PP.render.init(cv);
 backdrop(PP.WORLDS[0]);
 let last = performance.now(), acc = 0;
 function loop(now) { acc += Math.min(100, now - last); last = now; try { while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; } PP.render.draw(); } catch (e) { console.error('[pier-pressure] frame error', e); PP.lastError = e; } requestAnimationFrame(loop); }
-(document.fonts && document.fonts.load ? document.fonts.load('8px Silkscreen') : Promise.resolve()).catch(() => {}).finally(() => requestAnimationFrame(loop));
+requestAnimationFrame(loop);
+if (document.fonts && document.fonts.load) document.fonts.load('8px Silkscreen').catch(() => {});
 
 /* Debug helpers for the console. */
 delete PP.debug;

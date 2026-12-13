@@ -12,12 +12,15 @@ Cross-references: `../specs/001-pier-pressure-expansion/spec.md`, `contract.md`,
 - 4 worlds × 5 active levels + 1 pending wakeboarding slot = 21 authored level slots. Every active
   course has a stable, spot-specific line; the hidden wakeboarding slot is ready but not part of the
   four-world release until accepted.
-- Level direction: a level can run right→left (`dir: -1`). Levels are always authored
-  left→right and mirrored at build time, so authoring is one mental model.
+- Level direction infrastructure can mirror a course right→left with `dir: -1`, but
+  all active release levels currently run left→right for consistent controls.
 - Themes: per-world palette, sky, water/snow/dirt floor, enemy and hazard skins, backdrop type,
   mid-layer plants, and per-level landmark silhouettes. Brand colors (pink/teal/sun/ink) are fixed.
 - Flow: title → story → world map → level select → (world intro) → play → clear → next level /
   world-clear card → … → GOAT ending → Golden Goat skin unlocked (New Game+).
+- World map: Practice Pier is the first peer row, marked with a play-shaped tutorial icon and
+  `UNSCORED` status. `WORLD`, `CLEARED`, and `STATUS` headers make `0/5` progress and lock/star
+  states readable at a glance.
 - Input: keyboard, standard gamepad, touch pad.
 - Keyboard players can use arrow keys with Z/X or WASD with K/J for jump/trick. Tricks are fast enough
   to chain in a quick jump; a trick started too late still bails.
@@ -48,7 +51,7 @@ become the GOAT." so the player knows what's left.
 
 ## 3. Level bible
 
-Directions: ◀ = runs right-to-left. Landmarks are the silhouettes drawn on the far parallax
+Directions: ▶ = runs left-to-right. Landmarks are the silhouettes drawn on the far parallax
 layer at the given fraction of the level (`worlds.js`). "Draft" is reserved for future unfinished
 layouts; no current level slot uses it.
 
@@ -62,26 +65,25 @@ layouts; no current level slot uses it.
 | 1-5 | Burnside (boss) | Burnside Skatepark, Portland | Burnside Bridge, two bowls | **authored** — bowls, pillars, rails, and tight bridge exits |
 
 ### World 2 · WAVE (surfing) — `surfing-0N`
-"If Mario levels were on a wave." Floor = whitewater, rails = foam lines, kickers = the lip,
+"If Mario levels were on a wave." The floor is rendered as rolling whitewater while collision remains flat; rails are foam lines, kickers are the lip,
 hazards = buoys, ground enemy = jellyfish, flyer = pelican.
 | # | Level | Modeled on | Dir | Landmarks | Status |
 | --- | --- | --- | --- | --- | --- |
-| 2-1 | Waimea Bay | Waimea, North Shore Oʻahu | ◀ | Jump Rock, lifeguard tower, green valley ridge | **authored** — big open sections, tall lips (size, not technicality) |
-| 2-2 | Pipeline | Banzai Pipeline | ◀ | tower, ridge | **authored** — low barrel roof, tight exits, double lips |
+| 2-1 | Waimea Bay | Waimea, North Shore Oʻahu | ▶ | Jump Rock, lifeguard tower, green valley ridge | **authored** — big open sections, tall lips (size, not technicality) |
+| 2-2 | Pipeline | Banzai Pipeline | ▶ | tower, ridge | **authored** — low barrel roof, tight exits, double lips |
 | 2-3 | The Wedge | Newport Beach, CA | ▶ | the jetty, Balboa Pier | **authored** — short peak with one oversized launch |
 | 2-4 | Mavericks | Pillar Point, **Half Moon Bay**, CA | ▶ | Pillar Point cliff + radar dome | **authored** — long drop-ins, two cliff shelves |
 | 2-5 | Nazaré (boss) | Praia do Norte, Portugal | ▶ | cliff, lighthouse (Forte de São Miguel), fort | **authored** — three build-ups and major lips toward the fort |
 
-Direction note: Waimea and Pipeline are lefts (your call, and correct). The Wedge and Mavericks
-are ridden mostly as rights, so they run ▶. Nazaré is an A-frame peak; I made the boss run ▶
-toward the lighthouse. Change `dir` in `worlds.js` if you want otherwise.
+Direction note: every active surf level runs right. Pipeline's tight barrel identity comes from
+its geometry and low foam roof rather than reversed controls. The level card still prints an arrow.
 
 ### World 3 · PEAK (snowboarding) — `snowboarding-0N`
 **Height-map terrain + slope — the first world-specific handling (decision 2026-11-09, Chris).**
 Snow and MTB levels are built on a continuous height-map (`PP.Trail`), not tiles: the ground is a
 line of varying pitch sampled per pixel, the rider's feet follow it and he leans with it. Gravity
 pulls him by the *actual gradient under him* — `pull = theme.slope × gradient` (snow 0.14, MTB
-0.12; a 1:2 pitch pulls 0.07 px/frame²), top speed rises with steepness (3.1 flat → 4.0 at 45°),
+0.10), top speed is capped at 3.6 px/frame, and bike traction climbs at 0.17 px/frame²,
 flat benches have no pull, and he can only edge uphill slowly. He sits still at the gate until the
 first input. Drops are true vertical faces; gaps are absent ground. Authoring is sequential:
 `T.run(cols, rowsPerCol)`, `T.flat(n)`, `T.drop(rows)`, `T.gap(n)`, `T.kick()`, with props and
@@ -97,36 +99,38 @@ board rotate together), ↓+X = **Method** (board tweaks up, hand grabs). Bail s
 **Trail levels** (same engine treatment as World 4): tall descending grids, vertical camera,
 named features. Snow vocabulary via the generator's `names` map — Start Gate, Spine (ridgeline),
 Couloir (chute), Cliff Drop, Step-Down onto packed-snow blocks, Road Gap (canyon gap), Step-Up,
-Hip, Finish. Ground renders as layered snowpack with blue shadow strata; hazards are orange snow
+Hip, Finish. Every resort now alternates those set pieces with shorter wind lips, roller doubles,
+powder aprons, switchback jibs, and a visible final-third challenge cluster; no trail leaves more
+than twenty columns between named or interactive features. Ground renders as layered snowpack with blue shadow strata; hazards are orange snow
 fence; ground enemy marmot, flyer raven; snow falls in the backdrop. ROOK wears a winter kit here
 (teal shell, pink beanie, goggles, white board) — `SKINS.snow`.
 | # | Level | Modeled on | Landmarks | Status |
 | --- | --- | --- | --- | --- |
 | 3-1 | Heavenly | High Roller Park, South Lake Tahoe | lake (Ridge Run view), peak, gondola, lake, lodge tower | **authored** — the park level; see line map |
 | 3-2 | Olympic Valley | Palisades Tahoe (formerly Squaw Valley) | Granite Chief peak, the Palisades cliff, peak, tram, village tower | **authored** — Granite Chief → the Palisades → KT-22; see line map |
-| 3-3 | Vail | Back Bowls | two peaks, Vail Village clock tower | **authored** — broad open bowls, glades, fences, road gap |
+| 3-3 | Vail | Back Bowls | two peaks, Vail Village clock tower | **authored** — switchback bowl, rail, glades, fences, road gap |
 | 3-4 | Jackson Hole | Rendezvous Mountain / Corbet's | red tram, Tetons, cliff, village clock tower | **authored** — see line map |
 | 3-5 | Alaska (boss) | Chugach Range | heli (start + LZ), spines | **authored** — heli drop, no checkpoint |
 
-**Heavenly line map (3-1), 230 × 38, Sky Express → California Lodge.** The snow world's park
+**Heavenly line map (3-1), 197 × 38, Sky Express → California Lodge.** The snow world's park
 level: jumps, jibs, a pipe and tire stacks on a moderate descent, then the steep exit. Rails return
 here because it is a terrain park; the other snow levels are freeride.
 ```
-col   0-7   Sky Express          summit (row 5), Lake Tahoe on the far layer
-col  8-19   Ridge Run            four rollers
-col  20-30  High Roller Park     tire stacks to tap or clear (B blocks, black rubber in this world)
-col  31-36  55-FOOTER            kicker, 4-tile gap, land 1 lower, coin arc             (300)
-col  41-47  65-FOOTER            kicker, 5-tile gap, land 1 lower, coin arc, raven     (400)
-col  53-64  Down Rail · Flat Box jib line (rails two rows above the snow)
-col  66-74  The Pipe             2-row trough: drop in, ride it, pop out
-col  81-98  Soldiers Park        three terraces, one row down each: rail · tire stack · rail
-col 104-109 SOLDIERS BOOTER      kicker, 4-tile gap                                     (350)
-col 117-127 Jackpot Rail         the long one
-col 131-157 Gunbarrel            6-row chute, four bumps, 7-row chute                   → row 30
-col 161-165 GUNBARREL HIP        3-tile gap                                             (250)
-col 165-229 California Lodge     flag 214, Shred Shack 219
+col   0-6   Sky Express          summit shelf and Lake Tahoe view
+col   6-18  Ridge Run            moderate descent into the park
+col  18-31  High Roller Park     tire stacks and jib entrance
+col  31-36  55-FOOTER            kicker, gap, coin arc                           (300)
+col  41-47  65-FOOTER            kicker, gap, coin arc, raven                    (400)
+col  53-64  Down Rail · Flat Box jib line
+col  65-74  The Pipe             smooth halfpipe transitions
+col  80-98  Soldiers Park        terraced rails and tire stack
+col 101-106 SOLDIERS BOOTER      kicker, 4-tile gap                              (350)
+col 114-127 Jackpot Rail         the long line
+col 127-157 Gunbarrel            steep bumps and chute
+col 159-163 GUNBARREL HIP        3-tile gap                                      (250)
+col 174-181 California Lodge     flag 181, Shred Shack 186
 ```
-Checkpoint at col 99, leaving the Soldiers terraces.
+Checkpoint at col 127, leaving the Soldiers terraces.
 
 Research behind 3-1: High Roller is Heavenly's expert park on the California side between Sky
 Express and Canyon Express (a show for the Sky chair), with a 55-ft and a 65-ft jump, tire stacks
@@ -144,22 +148,21 @@ snow-online resort guides; skiheavenly.com.
 *Story-card hook for 3-1:* the Soldiers voice suits the game's register — ROOK "enlists" for a
 week at the camp. Worth writing the World 3 intro around it.
 
-**Olympic Valley line map (3-2), 220 × 44, Granite Chief → the village.** Three acts.
+**Olympic Valley line map (3-2), 154 × 44, Granite Chief → the village.** Three acts.
 ```
-col   0-7   Granite Chief Peak   bootpack summit (row 4)
-col   8-16  The Attic            three rollers
-col  17-21  GRANITE CHIEF CLIFFS 3-row drop                                            (200)
-col  33-37  GRANITE STEP-DOWN    kicker, 3-tile gap, land 4 lower on snow blocks       (300)
-col  45-56  Siberia Ridge        spine above the Siberia chair
-col  57-61  THE PALISADES · EXTRA CHUTE   5-row mandatory air                          (400)
-col  67-72  Main Chute           6-row chute
-col  78-85  THE CHIMNEY          6-row mandatory air into a two-tile slot, then 3 more (600)
-col  86-93  KT-22 · Rock Garden  boulders on the bench                 ← checkpoint (col 86)
-col  94-96  Chute 75             the elevator shaft, 3 rows
-col 101-106 THE FINGERS          kicker, 4-tile gap, coin arc                          (350)
-col 114-117 Moseley's            roller
-col 125-126 MOUNTAIN RUN         1-row drop                                            (100)
-col 126-219 Olympic Valley       flag 204, Shred Shack 209
+col   0-6   Granite Chief Peak   bootpack summit
+col   6-20  The Attic            stepped rollers
+col  20-22  GRANITE CHIEF CLIFFS 3-row drop                                      (200)
+col  28-32  GRANITE STEP-DOWN    kicker, gap, snow-block landing                  (300)
+col  40-52  Siberia Ridge        spine
+col  54-56  EXTRA CHUTE          5-row air                                       (400)
+col  60-72  Main Chute           steep slot
+col  73-75  THE CHIMNEY          narrow mandatory air                            (600)
+col  79-87  KT-22 · Rock Garden  boulders, checkpoint 80
+col  87-95  CHUTE 75             steep chute
+col  95-100 THE FINGERS          gap, coin arc                                   (350)
+col 108-121 Moseley's / Mountain Run
+col 126-138 Olympic Valley       final rollers, flag 138, Shred Shack 143
 ```
 Research: Granite Chief is the resort's highest, most remote expert terrain (2,746 m), hike-to peak,
 glades, cliffs and small hits, the Attic; the Palisades are the hike-to cliff band above Siberia
@@ -171,54 +174,46 @@ Naming: the resort retired "Squaw Valley" in 2021 (the word is a slur); the leve
 Olympic Valley with the former name in the place line for history. Sources: Freeskier, Palisades
 Tahoe blog, OnTheSnow, evo, Yardbarker, SnowStash, The Avant Ski, Unofficial Networks.
 
-**Jackson Hole line map (3-4), 200 × 38, summit → Teton Village:**
+**Jackson Hole line map (3-4), 173 × 38, summit → Teton Village:**
 ```
-col   0-7   Tram Dock            summit shelf (row 4), red tram overhead
-col  8-13   Rendezvous Bowl      two rollers
-col 14-19   approach → CORNICE AIR   6-row mandatory drop into a 2-tile slot        (500)
-col 22-27   Corbet's Couloir     6 more rows, one per column
-col 28-35   bench, fence, marmot → kicker
-col 36-38   STEP-DOWN            land 4 rows lower on snow blocks                    (350)
-col 48-58   Spine
-col 59-63   CLIFF DROP           4 rows                                              (300)
-col 73-84   bench, marmot → kicker
-col 79-84   ROAD GAP             6 tiles over the cat track, land 2 lower, coin arc  (600)
-col 97-108  The Hobacks          three long rollers (fall line)
-col 116-118 STEP-UP              3 rows                                              (250)
-col 129-139 Spine
-col 140-143 Couloir              4 rows
-col 148-150 HIP                  3 tiles                                             (250)
-col 151-199 Teton Village        finish, flag 184, Shred Shack 189
+col   0-6   Tram Dock            summit shelf
+col   6-17  Rendezvous Bowl      two rollers into Corbet's
+col  18-20  CORNICE AIR          6-row mandatory drop                            (500)
+col  33-37  STEP-DOWN            snow-block landing                              (350)
+col  45-58  Spine / CLIFF DROP   exposed line and 4-row drop                     (300)
+col  70-77  ROAD GAP             6-tile gap, checkpoint 77                       (600)
+col  85-106 The Hobacks          three long fall-line rollers
+col 106-109 STEP-UP              2-tile gap                                      (250)
+col 117-127 Spine / Couloir     steep transition
+col 135-139 HIP                 3-tile gap                                       (250)
+col 152-157 Teton Village       rolling run-out, flag 157, Shred Shack 162
 ```
 Checkpoint at the Road Gap landing (col 85).
 
-**Alaska line map (3-5, boss), 210 × 44, heli drop → LZ. No checkpoint: one line, top to bottom.**
+**Alaska line map (3-5, boss), 211 × 44, heli drop → LZ. No checkpoint: one line, top to bottom.**
 ```
-col   0-9   Heli Drop            player spawns 4 tiles in the air and falls onto the summit
-col  10-21  Spine Wall           knife-edge over void
-col  22-29  Flutes               8-row chute
-col  35-39  STEP-DOWN            5 rows onto snow blocks                             (400)
-col  47-58  Spine
-col  59-63  CLIFF DROP           5 rows                                              (350)
-col  74-81  SLUFF GAP            6 tiles, land 2 lower                               (600)
-col  93-100 bench, two fences
-col 101-106 Flutes               6 rows
-col 107-118 Spine
-col 122-130 BERGSCHRUND GAP      7 tiles, land 2 lower — the biggest gap in the game (800)
-col 147-150 STEP-UP              3 rows                                              (300)
-col 159-167 Couloir              9 rows
-col 171-175 HIP                  3 tiles                                             (250)
-col 183-186 Glacier Run-out      1-row drop                                          (100)
-col 186-209 LZ                   flag 194, Shred Shack 199, heli waiting
+col   0-8   Heli Drop            player starts four tiles in the air
+col   8-20  Spine Wall           knife-edge descent
+col  20-37  Flutes / STEP-DOWN   steep chute and snow-block landing              (400)
+col  45-61  Spine / Cliff Drop   5-row air                                       (350)
+col  71-78  SLUFF GAP            6-tile gap                                      (600)
+col  96-118 Flutes / Spine       technical descent
+col 118-126 BERGSCHRUND GAP      7-tile gap                                      (800)
+col 142-145 STEP-UP              2-tile gap                                      (300)
+col 153-170 Couloir / Hip        steep exit and 3-tile gap                       (250)
+col 178-182 Run-Out Drop         one-row drop                                    (100)
+col 189-195 LZ                   flag 195, Shred Shack 200, heli waiting
 ```
 Timer 400 s. Lose all lives and you restart from the heli — that is the boss.
 
 ### World 4 · TRAIL (mountain biking) — `mountain-biking-0N`
 **These are trail levels, not platformer levels.** The grid is tall (34–38 rows instead of 15),
 the camera scrolls vertically, and the terrain descends from a summit to a finish corral. No
-floating blocks, no prize boxes, no rails: the line *is* the level. Coins only mark the arc over
-a gap. Named features fire a callout and combo points when cleared airborne (`L.feature`), or a
-callout when entered (`L.zone`). Ground renders as sandstone strata with cliff faces; drop
+floating blocks, no prize boxes, no rails: the line *is* the level. Coins mark the arc over a gap
+or a short optional line. Each course alternates long exposure with a berm double, pump chicane,
+wind-lip, rocky traverse, exposed shelf, or recovery roller so the final third never becomes an
+empty descent. Named features fire a callout and combo points when cleared airborne (`L.feature`), or
+a callout when entered (`L.zone`). Ground renders as sandstone strata with cliff faces; drop
 landings get a sandbag wall (`S` tile). Physics is unchanged — only the shape of the dirt.
 
 Freeride vocabulary shared by authored trail levels:
@@ -236,7 +231,7 @@ Freeride vocabulary shared by authored trail levels:
 | The Sender | 7-row flat drop to a dug landing | 600 | Homage to the big drop tower (2010 360, 2013 flip); dirt-only now, like the 2023 rebuild |
 | Finish Corral | flat run-out, flag, shop | — | The finish area at the base of the venue |
 
-Why these shapes: a kicker launch (vy −8.6) carries ~10 tiles at full speed over a landing two
+Why these shapes: a kicker launch (vy −8.0) carries roughly nine tiles at full speed over a landing two
 rows lower, so a 7-tile canyon gap needs commitment but is fair; a run-off drop is always safe
 (no fall damage), so the exposure is about where you land, not whether you survive — which is
 exactly how Rampage judging works (line difficulty, tricks, fluidity, amplitude).
@@ -249,25 +244,19 @@ exactly how Rampage judging works (line difficulty, tricks, fluidity, amplitude)
 | 4-4 | Leogang | Saalfelden Leogang, Austria | peak, gondola | **authored** — repeated hips, tables, hero sender |
 | 4-5 | **Virgin** (final boss) | Rampage site, Virgin, UT | mesa, heli, cliff, judges tower, mesa | **authored** — see line map |
 
-**Virgin line map (4-5), summit → base, 200 columns × 38 rows, daylight `virgin` theme:**
+**Virgin line map (4-5), summit → base, 193 columns × 38 rows, daylight `virgin` theme:**
 
 ```
-col   0-7   Start Hut          flat summit (row 4)
-col  8-19   Ridgeline          knife-edge slab, hawk overhead
-col 20-26   Entrance Chute     7 rows of steep stairs
-col 27-34   bench + boulder → kicker
-col 35-37   STEP-DOWN          3-tile gap, land 6 rows lower on a sandbag wall   (400)
-col 47-58   bench, rattler, rollers (two 1-row steps)
-col 59-62   THE SENDER         7-row flat drop to a dug landing                   (600)
-col 73-84   bench, boulder, rattler → kicker
-col 85-91   CANYON GAP         7 tiles, landing 2 rows lower, coin arc, hawk    (800)
-col 92-116  bench, two rattlers → kicker
-col 117-118 STEP-UP            2-tile gap, land 3 rows higher                   (300)
-col 129-140 Ridgeline          second spine, rattler
-col 141-147 Chute              7 rows
-col 148-154 HIP                3-tile gap, same height                          (250)
-col 165-169 Run-Out Drop       1 row                                            (100)
-col 169-199 Finish Corral      flag at 184, Shred Shack at 189
+col   0-8   Start Hut            flat summit
+col   8-20  Ridgeline            exposed sandstone line
+col  20-36  Entrance Chute / Step-Down  steep entry and 3-tile gap                 (400)
+col  58-63  THE SENDER           7-row flat drop                                 (600)
+col  84-92  CANYON GAP           7-tile gap, coin arc, hawk                       (800)
+col 116-119 STEP-UP              2-tile gap, higher landing                       (300)
+col 129-141 Ridgeline / Chute    second spine and steep slot
+col 152-156 HIP                  3-tile gap                                       (250)
+col 169-171 Run-Out Drop         one-row drop                                     (100)
+col 178-192 Finish Corral        flag 177, Shred Shack 182
 ```
 Checkpoint sits at the canyon-gap landing (col 92). Boss timer is 400 s.
 
@@ -352,7 +341,8 @@ PP.LEVELS['surfing-02'] = () => {
   return L.finish(220, 101, 225).start(3);   // flag col, checkpoint col, shop col
 };
 ```
-Always author left→right; set `dir: -1` in `worlds.js` and the engine mirrors it. Keep gaps ≤ 6 for
+Always author left→right. Mirroring support remains available for future experiments with
+`dir: -1`, but active release courses keep `dir: 1`. Keep gaps ≤ 6 for
 a full-speed normal jump, and never exceed 7 tiles with a correctly placed kicker. Leave ≥ 7 clear
 columns between the top of the final
 stairs and the flag (the clear sequence walks the player to the shop). Do not reuse another level's

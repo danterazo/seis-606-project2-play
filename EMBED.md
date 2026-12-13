@@ -34,7 +34,7 @@ Shopify pages accept raw HTML (Online Store → Pages → `<>` source view), and
 
 `?embed=1` (or just being inside an iframe) switches the game to screen-only layout: no page
 header, no how-to, black background, touch pad still shown on phones. The canvas takes keyboard
-focus on the first click/tap, so arrow keys and Space work inside the frame.
+focus on the first click/tap, so arrow keys, Z, and X work inside the frame.
 
 Gamepads work inside an iframe only when the frame has `allow="gamepad"`.
 
