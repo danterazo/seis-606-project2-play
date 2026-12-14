@@ -11,7 +11,8 @@ Versions are `PP.VERSION` in `js/core.js` and show on the title screen.
 - Rebuilds spinning coins as stepped pixel sprites with a limited animation cadence to match the game's 16-bit rendering.
 - Adds a distinct two-note jump chirp and stronger jump-pad launch sound, resumes suspended audio before playback, and includes a subtle clean-landing
   tick without changing jump physics, collision, scoring, or the 1.0.0 version.
-- Gives Christ Air the descending four-beep 440/370/294/262 Hz PC-speaker sequence, separate from ordinary trick feedback.
+- Gives Christ Air a descending 440/370/294/262 Hz PC-speaker sequence with 350/320/450/566 ms notes and 20 ms gaps, separate from ordinary trick
+  feedback.
 - Keeps local `.silence` limited to music while preserving sound effects for play feedback and explicitly enables both channels in production.
 - Keeps anonymous leaderboard reads, wakeboarding, trusted landed-trick metrics, partner branding, and mobile orientation locking out of 1.0.0.
 
@@ -114,8 +115,8 @@ Versions are `PP.VERSION` in `js/core.js` and show on the title screen.
 
 ## 0.8.3 — 2026-12-12 · Hidden Christ Air
 
-- Adds a hidden, classic-inspired opposite-direction gesture that launches Christ Air while airborne without exposing its command in the page, pause,
-  or tutorial controls.
+- Adds a hidden, [classic-inspired](https://youtu.be/GUVQHD6j9S0?si=S9epNZCOa-X8GcxC&t=59) opposite-direction gesture that launches Christ Air while
+  airborne without exposing its command in the page, pause, or tutorial controls.
 - Renders the rider in a stretched, screen-safe pose while holding the active skateboard, surfboard, snowboard, or mountain bike in one hand, with a
   more recognizable bike silhouette, restrained world-specific motion trails, normal combo scoring, and late-landing bail behavior.
 - Preserves jump handling, collision geometry, vehicle hitboxes, progress, and every documented control while giving each successful special a

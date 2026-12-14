@@ -104,10 +104,10 @@
     land: () => tone(180, 80, 0.05, "triangle", 0.03),
     christAir: () => {
       [
-        [440, 0.3, 0],
-        [370, 0.35, 0.32],
-        [294, 0.5, 0.69],
-        [262, 0.566, 1.21],
+        [440, 0.35, 0],
+        [370, 0.32, 0.37],
+        [294, 0.45, 0.71],
+        [262, 0.566, 1.18],
       ].forEach(([frequency, duration, delay]) =>
         tone(frequency, frequency, duration, "square", 0.08, delay),
       );
