@@ -4,6 +4,28 @@ Versions are `PP.VERSION` in `js/core.js` and show on the title screen.
 
 ## Unreleased
 
+## 1.0.0 — 2026-12-13 · Final course release
+
+- Promotes the verified 0.8.x gameplay, rendering, account, persistence, and leaderboard stack to the final course release.
+- Centers keyboard and gamepad control graphics beneath their column headings while keeping action labels left-aligned.
+- Rebuilds spinning coins as stepped pixel sprites with a limited animation cadence to match the game's 16-bit rendering.
+- Adds a distinct two-note jump chirp and stronger jump-pad launch sound, resumes suspended audio before playback, and includes a subtle clean-landing
+  tick without changing jump physics, collision, scoring, or the 1.0.0 version.
+- Gives Christ Air the descending four-beep 440/370/294/262 Hz PC-speaker sequence, separate from ordinary trick feedback.
+- Keeps local `.silence` limited to music while preserving sound effects for play feedback and explicitly enables both channels in production.
+- Keeps anonymous leaderboard reads, wakeboarding, trusted landed-trick metrics, partner branding, and mobile orientation locking out of 1.0.0.
+
+## 0.8.17 — 2026-12-13 · Ground vertical props behind terrain
+
+- Renders rail posts, checkpoint and finish poles, supported pipes, block/tire towers, and packed-snow/sandbag towers from below the foreground ground
+  to the playfield bottom, so only the portions emerging from the ground remain visible.
+- Preserves intentional floating blocks and all collision, route, hitbox, control, jump, and scoring behavior.
+
+## 0.8.16 — 2026-12-13 · Keep early trail jumps in frame
+
+- Gives tall trail levels one viewport of upward camera headroom so held jumps from the opening shelves remain fully visible.
+- Preserves the zero-upper-bound camera behavior of flat skateboarding and surfing courses.
+
 - Keeps every slope level's flag-to-shop run-out clear by skipping non-coin props placed at or after the flag, preventing the automatic clear ride
   from becoming blocked.
 
@@ -150,7 +172,7 @@ Versions are `PP.VERSION` in `js/core.js` and show on the title screen.
 
 - Keeps canvas clicks on menu/continue/resume paths so clicking an active run no longer pauses it as an accidental Start press.
 - Starts music only from keyboard, gamepad, touch-control, or explicit Music-button input; merely clicking the game canvas no longer unlocks audio.
-- Explains the unauthenticated leaderboard state instead of issuing a failing public request while hosted anonymous access remains pending.
+- Explains that standings require sign-in instead of issuing an unauthenticated leaderboard request.
 - Retains pause-only Backspace/B quitting.
 
 ## 0.7.12 — 2026-12-12 · Direct Practice Pier entry
@@ -202,11 +224,11 @@ Versions are `PP.VERSION` in `js/core.js` and show on the title screen.
 - Places a teal `vX.Y.Z` badge to the right of the Pier Pressure page logo.
 - Restores the build number in the in-game title screen while retaining the subtle page footer metadata.
 
-## 0.7.2 — 2026-12-11 · Public leaderboard
+## 0.7.2 — 2026-12-11 · Leaderboard preparation
 
-- Lets guests view Global GOAT, world, and per-level standings without signing in.
+- Adds Global GOAT, world, and per-level standings for signed-in players while preparing for a later anonymous-read proposal.
 - Keeps score submission, nickname editing, personal bests, and account queues authenticated-only.
-- Adds a proposed contract 0.12 migration granting anonymous EXECUTE only on the two leaderboard RPCs.
+- Does not include the anonymous-read proposal in game 1.0.0.
 
 ## 0.7.1 — 2026-12-11 · Subtle build label
 
@@ -247,8 +269,7 @@ Versions are `PP.VERSION` in `js/core.js` and show on the title screen.
 - Lowers kicker launch height to match the authored coin arcs, restores gap coins above World 3 pits, marks two low pit coins as intentional easter
   eggs, smooths Heavenly's pipe, and removes the Mavericks radar-box artifact.
 - Compacts snow and MTB finish padding, adds a more technical Vail line and varied village exits, and gives bikes faster, steadier uphill traction.
-- Limits client results and the proposed contract 0.11 backend guard to 1,000,000 points; a higher forged safe integer is rejected before queueing or
-  insertion.
+- Limits client results and the backend guard to 1,000,000 points; a higher forged safe integer is rejected before queueing or insertion.
 - Updates the pinned Supabase CLI from 3.2.0 to 3.6.0.
 
 ## 0.6.0 — 2026-12-08 · Playtest fixes and Practice Pier
@@ -261,7 +282,7 @@ Fixes from the four-tester playtest (plan: playtest feedback doc).
 - **Pause:** Esc, P, Start and Select all pause and resume. X quits to the map from pause (Esc no longer quits by accident). The pause screen shows
   the world's controls card, including "hold back to brake" on slope worlds.
 - **Sign-in and sign-out switch accounts in place.** No page refresh; the game returns to the title with a notice, and unsent scores are flushed
-  (bounded to 3 s) before sign-out. Contract history row 0.10-proposed.
+  (bounded to 3 s) before sign-out. Contract 0.10 records the behavior.
 - **Terrain obstacles:** crates, hazards and gulls on trail levels are now placed on the finished ground. Before, ones placed behind or ahead of the
   build cursor could sink to the bottom row (34 found). Heavenly, Soldiers Park, Vail, Moab and Virgin spacing adjusted so no obstacle sits right
   before a kicker.
@@ -300,7 +321,7 @@ Also in 0.6.0 (deployed earlier under Unreleased):
 
 ## 0.4.0 — 2026-11-23 · Accounts and GOAT standings
 
-- Aligns the account adapter to contract v0.9-proposed with Supabase GitHub sign-in and account-isolated offline queues.
+- Aligns the account adapter to contract 0.9 with Supabase GitHub sign-in and account-isolated offline queues.
 - Adds a personal progress view, public nickname editing, and an authenticated Global GOAT leaderboard shown first after sync.
 - Global GOAT sums one personal best per active level; clean stars, then levels cleared, break equal-score ties. World and per-level boards remain
   available.

@@ -877,11 +877,12 @@
     location.protocol === "file:" ||
     ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   const configuredDefault =
-    PP.AUDIO_DEFAULT === undefined ? !localMode : PP.AUDIO_DEFAULT;
+    PP.MUSIC_DEFAULT ??
+    (PP.AUDIO_DEFAULT === undefined ? !localMode : PP.AUDIO_DEFAULT);
   let musicOn = !!configuredDefault,
     lastError = "";
   try {
-    if (PP.AUDIO_DEFAULT !== false) {
+    if (configuredDefault !== false) {
       const saved = localStorage.getItem(KEY);
       if (saved === "off") musicOn = false;
       else if (saved === "on") musicOn = true;
@@ -955,7 +956,7 @@
       L = G.level;
     M.setPaused(st === "play" && !!G.paused);
     if (st !== "play") M.setTempoScale(1);
-    if (st === "title" || st === "story") {
+    if (st === "title" || st === "offer" || st === "story") {
       M.play("title");
       M.setLayers(1);
     } else if ((st === "worlds" || st === "levels") && L && L.world) {

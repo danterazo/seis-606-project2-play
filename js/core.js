@@ -5,7 +5,7 @@ window.PP = {};
 (() => {
   const PP = window.PP;
 
-  PP.VERSION = "0.8.15";
+  PP.VERSION = "1.0.0";
   PP.C = {
     SCALE: 2,
     TS: 16,

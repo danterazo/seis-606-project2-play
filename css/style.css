@@ -280,6 +280,10 @@ canvas {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
+.controls-table thead th:not(:first-child),
+.controls-table tbody td {
+  text-align: center;
+}
 .controls-table tbody th {
   color: var(--ink);
   font-weight: 600;

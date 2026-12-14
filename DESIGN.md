@@ -1,9 +1,10 @@
 # Pier Pressure — Gameplay Design (frontend component)
 
-Owner: Chris. This is the level bible and the list of gameplay decisions that still need the team. Cross-references:
-`../specs/001-pier-pressure-expansion/spec.md`, `contract.md`, `checklists/design-decisions.md`.
+Owner: Chris. This is the level bible and the record of accepted gameplay decisions. Cross-references:
+[`spec.md`](../specs/001-pier-pressure-expansion/spec.md), [`contract.md`](../specs/001-pier-pressure-expansion/contract.md), and
+[`design-decisions.md`](../specs/001-pier-pressure-expansion/checklists/design-decisions.md).
 
-## 1. What exists today (v0.2.0-dev)
+## 1. What exists today (game 1.0.0)
 
 - The v1 game (one level, "Sunset Boardwalk") keeps the same jump/speed envelope, tile semantics, and scoring in a data-driven engine. Ground braking
   is intentionally quicker so the rider can stop cleanly around the expansion's denser obstacle clusters.
@@ -20,7 +21,8 @@ Owner: Chris. This is the level bible and the list of gameplay decisions that st
 - Input: keyboard, standard gamepad, touch pad.
 - Keyboard players can use arrow keys with Z/X or WASD with K/J for jump/trick. Tricks are fast enough to chain in a quick jump; the control card
   separates a pressed/tapped `Jump` from a held `Jump Higher`, and a trick started too late still bails.
-- Persistence: localStorage now; `api.js` speaks contract v0.3 and queues offline.
+- Persistence: guest and account-isolated localStorage saves plus durable per-result offline queues. `api.js` implements accepted contract 0.10 with
+  the deployed 1,000,000-point score ceiling.
 
 ## 2. Storyline
 
@@ -37,7 +39,7 @@ becomes the GOAT; you get built into one._ (Yes, that rhymes with a certain memo
 
 **Golden Goat.** Cosmetic skin: gold palette + horns + beard + soft glow; same hitbox, same physics (keeps FR-003 honest). Toggle with **G** on the
 world map once unlocked. Persisted in save data (`skin`, `goat`). Because the unlock can be _derived_ from "all levels cleared", the backend needs
-**no new contract field** — `GET /me/results` is enough to restore it on a new device. Worth confirming with Dante.
+**no new contract field** — the existing `get_my_results` RPC is enough to restore it on a new device.
 
 Clearing Virgin before the other worlds shows the world-clear card plus "Clear every world to become the GOAT." so the player knows what's left.
 
@@ -111,7 +113,11 @@ challenge cluster; no trail leaves more than twenty columns between named or int
 strata; hazards are orange snow fence; ground enemy marmot, flyer raven; snow falls in the backdrop. ROOK wears a winter kit here (teal shell, pink
 beanie, goggles, white board) — `SKINS.snow`. Background vertical parallax is bounded on the tall snow and mountain-bike trails so the horizon,
 complete pine silhouettes, and grounded mid-layer scenery remain onscreen throughout the longest descents while foreground terrain and the player
-continue following the gameplay camera.
+continue following the gameplay camera. Tall-course cameras may also travel one viewport above world y=0 so held jumps from the opening shelf keep the
+full rider onscreen; flat skate and surf courses retain their original zero upper camera bound. Grounded vertical props share one foreground-occlusion
+rule: rail posts, checkpoint/finish poles, hazard pipes, block or tire towers, and packed-snow or sandbag stacks continue below their authored tile to
+the playfield bottom on the support layer. Snow, dirt, pier, or water foreground then covers the hidden portion, so props visibly emerge from the
+current ground level without changing their collision or authored footprint. Intentionally floating blocks do not receive a support column.
 
 | #   | Level          | Modeled on                              | Landmarks                                                          | Status                                                             |
 | --- | -------------- | --------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
@@ -311,7 +317,7 @@ Quarterly (Fall 2024); Marin Museum of Bicycling / MTB Hall of Fame bio; Red Bul
 #### Shipping to a partner site
 
 See `EMBED.md`. Short version: static host + `<iframe src="…?embed=1">` on a Shopify page, `config.js` for the backend URL and a "Presented by" line;
-partner-supplied assets only; CORS on the backend; team sign-off on scope/IP first.
+partner-supplied assets only; exact Supabase OAuth redirect origins; team sign-off on scope/IP first.
 
 ### World 5 · LAKE (wakeboarding) — PENDING
 
@@ -352,32 +358,23 @@ Keep `dir` as the single source of truth. Do not pre-mirror a level builder, ene
 landmark position, aligns ambient drift and background vehicles with the level direction, and faces airborne enemies toward their current velocity.
 This keeps a left-breaking wave authored exactly like a right-breaking level while the entire runtime scene travels consistently.
 
-## 5. Open gameplay decisions (my recommendations, for the team discussion)
+## 5. Accepted gameplay decisions
 
-These map to `checklists/design-decisions.md`. The engine has hooks for all of them but commits to none.
+These map to [`design-decisions.md`](../specs/001-pier-pressure-expansion/checklists/design-decisions.md) and the implemented baseline.
 
-1. **Auto-scroll (spec FR-004).** v1 is camera-follow, not auto-scroll. Dante wrote the spec from memory. _Recommend:_ keep camera-follow for the MVP
-   (it's what makes rails and combos readable); re-word FR-004 to "side-scrolling". If we want pressure, the level timer already provides it.
-2. **Collision → restart level (spec FR-008) vs v1 lives + checkpoints.** _Recommend:_ keep lives/checkpoints for playability; define "collision" = a
-   wipeout (death). Penalty = the combo you lose + checkpoint restart. Score cannot go negative (floor 0).
-3. **Attempt boundaries.** _Recommend:_ attempt starts on level load, ends on flag or game over; a respawn continues the same attempt (so it _does_
-   disqualify the star); a quit or reload abandons it (nothing submitted).
-4. **No-retry star.** Already implemented as "zero wipeouts in the attempt that cleared the level"; a later clean run can earn it. Awarded and
-   persisted at level clear (phase 3), same moment the result is submitted.
-5. **Score/star authority.** Frontend computes and submits; backend stores. No anti-cheat.
-6. **Retention / leaderboard.** Frontend shows personal best per level and a class-wide, all-time, per-level board ranked by score, ties by earlier
-   `completedAt`. Backend decides whether to keep every run.
-7. **Difficulty.** One difficulty in the MVP; bosses are harder by design (longer, denser, 160 s timer vs 120 s).
-8. **Identifiers.** `worldId` ∈ {skateboarding, surfing, snowboarding, mountain-biking, wakeboarding}; `levelId` = `<worldId>-NN`. Matches the
-   contract's synthetic fixture.
-9. **Input target.** Current stable Chrome/Edge/Firefox desktop on Windows, macOS, or Linux + any Standard-Gamepad controller (Xbox, PS, Switch Pro
-   all map to it). Touch is a bonus, not a requirement.
+1. **Camera.** The MVP uses camera-follow side-scrolling. The level timer supplies pressure without forcing movement.
+2. **Wipeouts.** Fatal collisions, falls, and expiry consume a life, clear the unbanked combo, and respawn at the checkpoint or start.
+3. **Attempts.** Loading a level starts an attempt; respawns continue it; clear, game over, or leaving ends it. Quit/reload submits nothing.
+4. **No-retry star.** A zero-wipeout clear earns the star, and a later clean run can earn it independently of the best score.
+5. **Score authority.** The frontend computes results, the backend validates the contract, and gameplay anti-cheat is out of scope.
+6. **Retention.** The backend retains one best per player and level, permanent stars, and minimal idempotency receipts—not run history.
+7. **Difficulty.** The MVP has one difficulty. Bosses are longer and denser, with 160-second timers instead of 120.
+8. **Identifiers.** Active worlds use the stable manifest IDs and `<worldId>-NN` level IDs. Wakeboarding remains reserved.
+9. **Input target.** Current stable desktop Chrome, Edge, and Firefox on Windows, macOS, or Linux with keyboard or a Standard Gamepad are required;
+   touch is optional.
 
-## 6. Known gaps / next work
+## 6. Release follow-up
 
 - Partner skin + graphics-kit props for World 4 once assets/permission exist (see EMBED.md §3).
-- Nazaré mid-level direction flip (needs a `segments` concept; not trivial, boss-only).
-- Account flow UI (sign-in button, name on the HUD) once Dante picks the provider.
-- Leaderboard and "my results" screens — `api.js` already has the calls.
-- Sound: per-world ambience; the v1 chip SFX are shared.
+- Complete the 1.0.0 hosted synthetic OAuth/save/reload/Global-GOAT browser verification.
 - Mobile: touch pad works but the screen is small; consider landscape lock.

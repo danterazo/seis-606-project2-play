@@ -20,5 +20,6 @@ PP.DEV_CONTROLS = true;
 // PP.FLAGS.skipStory = true;
 // PP.FLAGS.showPendingWorlds = true;
 
-/* `make run` appends the generated PP.AUDIO_DEFAULT value from .silence.
-   Do not add the generated block here; it belongs only to the ignored local config.js. */
+/* `make run` appends generated PP.AUDIO_DEFAULT and PP.MUSIC_DEFAULT values.
+   The local .silence marker changes only the music default. Do not add the
+   generated blocks here; they belong only to the ignored local config.js. */

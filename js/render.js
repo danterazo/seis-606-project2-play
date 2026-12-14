@@ -60,15 +60,23 @@
     ctx.fill();
   }
   function coinShape(x, y, phase) {
-    const s = Math.abs(Math.sin(phase)),
-      rx = Math.max(1, 5 * s);
-    ell(x + 1, y + 1, rx + 1, 7, "rgba(18,14,34,.35)");
-    ell(x, y, rx + 1, 7, B.goldLo);
-    ell(x, y, rx, 6, B.gold);
-    if (s > 0.35) {
-      ell(x - rx * 0.3, y - 1.5, rx * 0.5, 3.5, "#ffe88a");
-      R(Math.round(x - 1), Math.round(y - 3), 2, 6, B.goldHi);
-    } else R(Math.round(x), Math.round(y - 5), 1, 10, "#ffe88a");
+    const frame = ((Math.floor(phase / (Math.PI / 4)) % 8) + 8) % 8,
+      widths = [10, 8, 4, 2, 4, 8, 10, 12],
+      width = widths[frame],
+      rows = [2, 6, 10, 10, 12, 12, 12, 12, 12, 10, 10, 6, 2],
+      px = Math.round(x),
+      py = Math.round(y);
+    for (let row = 0; row < rows.length; row++) {
+      const w = Math.max(2, Math.round((rows[row] * width) / 24) * 2);
+      R(px - w / 2 + 1, py - 6 + row + 1, w, 1, O);
+      R(px - w / 2, py - 6 + row, w, 1, B.goldLo);
+      if (w > 2) R(px - w / 2 + 1, py - 6 + row, w - 2, 1, B.gold);
+    }
+    if (width <= 4) R(px, py - 4, 1, 8, "#ffe88a");
+    else {
+      R(px - Math.max(1, width / 2 - 2), py - 4, 2, 3, "#ffe88a");
+      R(px - Math.max(1, width / 2 - 2), py - 1, 1, 2, B.goldHi);
+    }
   }
 
   /* ----- sky cache: one banded canvas per theme ----- */
@@ -1133,7 +1141,7 @@
     const y = L.surfY(L.checkC) - 34,
       d = L.dir,
       wave = L.theme.ground.style === "wave",
-      bottom = wave ? L.rows * TS + 2 : y + 34;
+      bottom = y + 34;
     if (!foreground) {
       R(x - 1, y - 1, 4, bottom - y + 2, O);
       R(x, y, 2, bottom - y, "#d8dceb");
@@ -1172,8 +1180,7 @@
     const gy = L.surfY(L.flagC),
       top = gy - 9 * TS,
       f = G.frame,
-      wave = L.theme.ground.style === "wave",
-      bottom = wave ? L.rows * TS + 2 : gy - 6;
+      bottom = gy - 6;
     R(x - 7, gy - 7, 16, 7, O);
     R(x - 6, gy - 6, 14, 6, "#4a3b86");
     R(x - 6, gy - 6, 14, 1, "#6a58b0");
@@ -1565,6 +1572,69 @@
       }
     }
   }
+  function groundSurfaceY(L, c) {
+    if (L.terrain) {
+      const x = c * TS + 8,
+        value = L.hAt ? L.hAt(x) : L.hm?.[Math.round(x)];
+      return Number.isFinite(value) ? value : Infinity;
+    }
+    for (let r = 0; r < L.rows; r++) if (L.grid[r][c] === "#") return r * TS;
+    return Infinity;
+  }
+  function tileMeetsGround(L, c, bottomRow) {
+    if (bottomRow + 1 < L.rows && L.grid[bottomRow + 1][c] === "#") return true;
+    if (!L.terrain) return false;
+    const ground = groundSurfaceY(L, c),
+      gap = ground - (bottomRow + 1) * TS;
+    return Number.isFinite(gap) && gap >= -2 && gap < TS;
+  }
+  function drawBagExtension(x, top, bottom, Bg) {
+    const h = bottom - top;
+    if (h <= 0) return;
+    R(x, top, TS, h, Bg.dark);
+    R(x + 1, top, TS - 2, h, Bg.a);
+    R(x + 1, top, 1, h, Bg.hi);
+    R(x + TS - 2, top, 1, h, Bg.seam);
+    for (let y = top; y < bottom; y += TS) {
+      const bh = Math.min(TS, bottom - y);
+      if (bh > 7) {
+        R(x + 1, y + 7, 14, 2, Bg.dark);
+        R(x + 7, y + 1, 1, 6, Bg.seam);
+      }
+      if (bh > 9) R(x + 1, y + 9, 14, Math.min(6, bh - 9), Bg.b);
+    }
+  }
+  function drawHazardExtension(x, top, bottom, Hz) {
+    const h = bottom - top;
+    if (h <= 0) return;
+    R(x, top, TS, h, Hz.dark);
+    R(x + 1, top, TS - 2, h, Hz.base);
+    R(x + 1, top, 1, h, Hz.hi);
+    R(x + TS - 2, top, 1, h, Hz.lo);
+    R(x + 4, top, 1, h, Hz.rib);
+    R(x + 8, top, 1, h, Hz.rib);
+    R(x + 11, top, 1, h, Hz.rib);
+    R(x + 5, top, 1, h, Hz.hi);
+    R(x + 12, top, 1, h, Hz.hi);
+  }
+  function drawPoleExtension(x, top, bottom) {
+    const h = bottom - top;
+    if (h <= 0) return;
+    R(x - 1, top - 1, 4, h + 2, O);
+    R(x, top, 2, h, "#d8dceb");
+    R(x, top, 1, h, "#ffffff");
+  }
+  function drawMarkerExtensions(cx, bottom) {
+    const L = G.level;
+    if (L.checkC >= 0) {
+      const x = L.checkC * TS + 6 - cx;
+      if (x >= -20 && x <= VW + 20)
+        drawPoleExtension(x, groundSurfaceY(L, L.checkC), bottom);
+    }
+    const x = L.flagC * TS + (L.dir > 0 ? 7 : 9) - cx;
+    if (x >= -30 && x <= VW + 30)
+      drawPoleExtension(x, groundSurfaceY(L, L.flagC), bottom);
+  }
   function drawStructureExtensions(cx) {
     const L = G.level,
       g = L.grid,
@@ -1572,25 +1642,29 @@
       c1 = Math.min(L.W - 1, c0 + Math.ceil(VW / TS) + 1),
       bottom = L.rows * TS + 2;
     for (let c = c0; c <= c1; c++) {
-      let bottomRow = -1;
-      for (let r = 0; r < L.rows; r++) if (g[r][c] === "B") bottomRow = r;
-      if (
-        bottomRow < 0 ||
-        bottomRow + 1 >= L.rows ||
-        g[bottomRow + 1][c] !== "#"
-      )
-        continue;
-      const bump = G.bumps.find((b) => b.c === c && b.r === bottomRow);
-      const offset = bump
-        ? Math.round(Math.sin((bump.t / 10) * Math.PI) * 4)
-        : 0;
-      drawBlockExtension(
-        c * TS - cx,
-        (bottomRow + 1) * TS - offset,
-        bottom,
-        L.theme.block,
-      );
+      const bottomRows = { B: -1, S: -1, T: -1 };
+      for (let r = 0; r < L.rows; r++)
+        if (g[r][c] === "B" || g[r][c] === "S" || g[r][c] === "T")
+          bottomRows[g[r][c]] = r;
+      for (const tile of ["B", "S", "T"]) {
+        const bottomRow = bottomRows[tile];
+        if (
+          bottomRow < 0 ||
+          !tileMeetsGround(L, c, bottomRow) ||
+          (tile === "T" && L.theme.ground.style === "wave")
+        )
+          continue;
+        const bump = G.bumps.find((b) => b.c === c && b.r === bottomRow),
+          offset = bump ? Math.round(Math.sin((bump.t / 10) * Math.PI) * 4) : 0,
+          x = c * TS - cx,
+          top = (bottomRow + 1) * TS - offset;
+        if (tile === "B") drawBlockExtension(x, top, bottom, L.theme.block);
+        else if (tile === "S") drawBagExtension(x, top, bottom, L.theme.bag);
+        else drawHazardExtension(x, top, bottom, L.theme.hazard);
+      }
     }
+    drawRailSupports(cx, c0, c1, 0, L.rows - 1);
+    drawMarkerExtensions(cx, bottom);
     drawShopExtension(cx);
   }
   function drawTiles(cx) {
@@ -1606,7 +1680,6 @@
     const cy = Math.round(G.camY || 0),
       r0 = Math.max(0, Math.floor(cy / TS)),
       r1 = Math.min(L.rows - 1, r0 + Math.ceil(VH / TS) + 1);
-    drawRailSupports(cx, c0, c1, r0, r1);
     for (let r = r0; r <= r1; r++)
       for (let c = c0; c <= c1; c++) {
         const ch = g[r][c];

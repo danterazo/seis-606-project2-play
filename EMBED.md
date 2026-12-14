@@ -1,20 +1,20 @@
 # Shipping Pier Pressure to a partner site
 
-The frontend is a static bundle — no build step, no server code, no third-party JS beyond Google Fonts. That is deliberate so it can be hosted
-anywhere and dropped into a Shopify (or any CMS) page with one `<iframe>`.
+The frontend is a static bundle—no build step and no application server. Google Fonts are loaded from their CDN; when Supabase is configured, the
+client loads the official Supabase browser SDK. The bundle can be hosted anywhere and dropped into a Shopify (or any CMS) page with one `<iframe>`.
 
 ## 1. Host the bundle
 
 Upload the `frontend/` folder as-is to any static host. Free, fits-in-an-afternoon options:
 
-| Host                       | How                                                       | Notes                                                  |
-| -------------------------- | --------------------------------------------------------- | ------------------------------------------------------ |
-| GitHub Pages               | repo → Settings → Pages → folder `frontend/`              | Tied to our repo; easiest for the class deployment     |
-| Cloudflare Pages / Netlify | drag-and-drop or connect the repo, publish dir `frontend` | Custom subdomain (e.g. `play.partner.com`) via a CNAME |
-| The partner's own host     | copy `frontend/` to `/play/`                              | Only if they want it on their origin                   |
+| Host                       | How                                                       | Notes                                                   |
+| -------------------------- | --------------------------------------------------------- | ------------------------------------------------------- |
+| GitHub Pages               | publish the contents of `frontend/` at the site root      | The class deployment uses an automated generated mirror |
+| Cloudflare Pages / Netlify | drag-and-drop or connect the repo, publish dir `frontend` | Custom subdomain (e.g. `play.partner.com`) via a CNAME  |
+| The partner's own host     | copy `frontend/` to `/play/`                              | Only if they want it on their origin                    |
 
-Then add `config.js` beside `index.html` (copy `config.example.js`). Nothing in it is secret — backend URL and branding only. **No credentials, ever**
-(working agreement + contract).
+Then add `config.js` beside `index.html` (copy `config.example.js`). The browser-safe values are the Supabase project URL, publishable key, and
+optional branding only. **No service-role key, database password, OAuth client secret, or access token, ever** (working agreement + contract).
 
 ## 2. Embed it in a Shopify page
 
@@ -52,9 +52,10 @@ build stays unbranded.
 
 ## 4. Backend from another origin
 
-The `contract.md` v0.8 proposal hosts the game on GitHub Pages while Supabase runs GitHub OAuth and the database. The browser SDK connects over HTTPS
-to the Supabase project; configure exact Pages/localhost redirect URLs in Supabase Auth. The GitHub OAuth client secret and all database credentials
-stay in hosted Supabase, not browser files. See [Supabase deployment](../docs/supabase-deployment.md).
+The accepted [`contract.md`](../specs/001-pier-pressure-expansion/contract.md) v0.10 hosts the game on GitHub Pages while Supabase runs GitHub OAuth
+and Postgres. The deployed 1,000,000-point score ceiling is included. The browser SDK connects over HTTPS to the Supabase project; configure exact
+Pages/localhost redirect URLs in Supabase Auth. The GitHub OAuth client secret and all database credentials stay in hosted Supabase, not browser
+files. See [Supabase deployment](../docs/engineering/supabase-deployment.md).
 
 Iframe mode remains screen-only and hides account controls. Use the top-level Pages game URL for GitHub login. Third-party cookie/storage restrictions
 mean embedded account features are not a supported authentication workflow in this release; do not promise them without separate integration testing.
@@ -73,4 +74,4 @@ Partner:
 
 - Permission to use their name (and any marks/likeness, if ever).
 - Where it lives (subdomain vs. their origin) and who pays for hosting (free tiers suffice).
-- Whether class-member accounts and a public leaderboard are appropriate on a commercial site.
+- Whether class-member accounts and signed-in standings are appropriate on a commercial site.
