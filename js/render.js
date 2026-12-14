@@ -3090,12 +3090,17 @@
     const L = G.level,
       T = L.theme,
       w = L.world,
-      idx = w.levels.indexOf(L.meta) + 1;
+      idx = w.levels.indexOf(L.meta) + 1,
+      playerName = String(PP.playerName || "ROOK")
+        .trim()
+        .toUpperCase(),
+      playerLabel =
+        playerName.length > 9 ? playerName.slice(0, 6) + "..." : playerName;
     ctx.fillStyle = "rgba(18,14,34,.4)";
     ctx.fillRect(0, 0, VW, 28);
     R(0, 28, VW, 1, "rgba(255,244,224,.12)");
     txt(
-      G.skin === "goat" ? "GOAT" : "ROOK",
+      G.skin === "goat" ? "GOAT" : playerLabel,
       10,
       6,
       G.skin === "goat" ? B.gold : B.pink,

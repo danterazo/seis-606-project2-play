@@ -5,7 +5,8 @@ window.PP = {};
 (() => {
   const PP = window.PP;
 
-  PP.VERSION = "1.0.0";
+  PP.VERSION = "1.0.9";
+  PP.playerName = "";
   PP.C = {
     SCALE: 2,
     TS: 16,

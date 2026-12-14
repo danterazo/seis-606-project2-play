@@ -1,6 +1,6 @@
 /* Pier Pressure — input: keyboard, gamepad (standard mapping), on-screen touch pad.
    Produces PP.input.held[action] (level) and PP.input.pressed[action] (edge, cleared each tick).
-   Actions: left right up down jump trick start back mute pause */
+   Actions: left right up down jump kickflip heelflip shove trick start back mute pause */
 (() => {
   const PP = window.PP;
   const held = {},
@@ -14,10 +14,12 @@
     KeyW: "up",
     ArrowDown: "down",
     KeyS: "down",
-    KeyZ: "jump",
-    KeyK: "jump",
-    KeyX: "trick",
-    KeyJ: "trick",
+    KeyZ: "kickflip",
+    KeyJ: "kickflip",
+    KeyC: "shove",
+    KeyX: "heelflip",
+    KeyK: "heelflip",
+    KeyL: "shove",
     Enter: "start",
     KeyM: "mute",
     KeyP: "pause",
@@ -28,13 +30,12 @@
   /* Standard gamepad: 0=A/Cross 1=B/Circle 2=X/Square 3=Y/Triangle 9=Start 8=Select 12-15=dpad */
   const PADMAP = {
     0: "jump",
-    2: "trick",
-    3: "skin",
-    1: "back",
-    4: "mute",
-    5: "music",
+    2: "kickflip",
+    3: "heelflip",
+    1: "shove",
+    4: "special",
     9: "start",
-    8: "pause",
+    8: "skin",
     12: "up",
     13: "down",
     14: "left",
@@ -45,6 +46,7 @@
     gesture = [],
     gestureFrames = 0;
   const GESTURE_WINDOW = 30;
+  const trickActions = new Set(["kickflip", "heelflip", "shove", "trick"]);
 
   const fire = () => {
     while (onFirstInput.length) onFirstInput.shift()();
@@ -52,11 +54,22 @@
   // christ air is intentionally undocumented in player-facing guides; the hidden input is maintained here by design.
   function registerPress(action) {
     pressed[action] = true;
+    if (
+      (action === "kickflip" && held.shove) ||
+      (action === "shove" && held.kickflip) ||
+      (action === "kickflip" && held["gp_special"]) ||
+      (action === "special" && held["gp_kickflip"])
+    ) {
+      pressed.christAir = true;
+      gesture = [];
+      gestureFrames = 0;
+      return;
+    }
     if (action === "left" || action === "right") {
       if (gesture[gesture.length - 1] !== action) gesture.push(action);
       if (gesture.length > 2) gesture.shift();
       gestureFrames = GESTURE_WINDOW;
-    } else if (action === "trick") {
+    } else if (trickActions.has(action)) {
       if (
         gestureFrames > 0 &&
         gesture.length === 2 &&

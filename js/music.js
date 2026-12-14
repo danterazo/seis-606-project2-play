@@ -558,6 +558,8 @@
     noise = null,
     enabled = true,
     paused = false,
+    ducked = false,
+    duckTimer = 0,
     hidden = false;
   const waves = {};
   function pulse(duty) {
@@ -722,6 +724,10 @@
   function fadeBus(to, dt) {
     if (bus) fadeGain(bus.gain, to, dt);
   }
+  function syncBusGain(dt = 0.1) {
+    if (ac && bus && S.track)
+      fadeBus(paused || !enabled ? 0.0001 : ducked ? 0.18 : 1, dt);
+  }
   const MASTER = 0.9;
 
   PP.music = {
@@ -751,6 +757,16 @@
       delay = { input: inp, node: dl };
       document.addEventListener("visibilitychange", () => {
         hidden = document.hidden;
+        if (!hidden) {
+          if (enabled && ac.state === "suspended")
+            ac.resume().catch((error) =>
+              console.error(
+                "[pier-pressure] music could not resume after visibility change",
+                error,
+              ),
+            );
+          syncBusGain();
+        }
       });
       if (!S.timer) S.timer = setInterval(tickScheduler, 40);
     },
@@ -774,7 +790,7 @@
       S.next = ac.currentTime + 0.08;
       S.tempo = 1;
       if (delay) delay.node.delayTime.value = T.delay ? stepLen() * 3 : 0.001; // dotted-8th echo, tempo-synced
-      if (bus) fadeBus(enabled ? 1 : 0.0001, 0.12);
+      syncBusGain(0.12);
     },
     stop() {
       if (!ac || !S.track) return;
@@ -790,12 +806,25 @@
     },
     setPaused(p) {
       paused = !!p;
-      if (ac && bus && S.track) fadeBus(paused || !enabled ? 0.0001 : 1, 0.1);
+      syncBusGain();
     },
     setEnabled(e) {
       enabled = !!e;
       if (ac && out) fadeGain(out.gain, enabled ? MASTER : 0.0001, 0.1);
-      if (ac && bus && S.track) fadeBus(enabled && !paused ? 1 : 0.0001, 0.1);
+      syncBusGain();
+    },
+    duck(seconds) {
+      if (duckTimer) clearTimeout(duckTimer);
+      ducked = true;
+      syncBusGain(0.08);
+      duckTimer = setTimeout(
+        () => {
+          duckTimer = 0;
+          ducked = false;
+          syncBusGain(0.25);
+        },
+        Math.max(0, seconds) * 1000,
+      );
     },
     isEnabled() {
       return enabled;
@@ -954,7 +983,9 @@
     const M = PP.music,
       st = G.state,
       L = G.level;
-    M.setPaused(st === "play" && !!G.paused);
+    M.setPaused(
+      st === "play" && (!!G.paused || !!(G.p && G.p.dying && G.p.dying <= 45)),
+    );
     if (st !== "play") M.setTempoScale(1);
     if (st === "title" || st === "offer" || st === "story") {
       M.play("title");
@@ -963,10 +994,6 @@
       M.play(L.world.id, { variant: 0 });
       M.setLayers(1);
     } else if (st === "play" && L && L.world) {
-      if (G.p && G.p.dying) {
-        M.stop();
-        return;
-      }
       M.play(L.world.id, {
         variant: Math.max(0, L.world.levels.indexOf(L.meta)),
       });

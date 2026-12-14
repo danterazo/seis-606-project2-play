@@ -4,6 +4,53 @@ Versions are `PP.VERSION` in `js/core.js` and show on the title screen.
 
 ## Unreleased
 
+## 1.0.9 — 2026-12-13 · Separate music and sound effects
+
+- Extracts procedural cues, Effects mute state, and first-input unlock into `js/sfx.js`.
+- Keeps the engine focused on named cue calls and loads music and SFX independently before gameplay.
+
+## 1.0.8 — 2026-12-13 · Personalize the HUD
+
+- Shows the saved public nickname in the HUD, truncated to nine characters before the token label.
+- Keeps `ROOK` for guests and empty names, and preserves `GOAT` while the Golden Goat skin is active.
+
+## 1.0.7 — 2026-12-13 · Clarify jump terminology
+
+- Removes the duplicate Ollie row and labels the single press action `Jump / Ollie`.
+- Keeps holding the same input as `Jump Higher` and updates Practice Pier wording.
+
+## 1.0.6 — 2026-12-13 · Clarify controller utility buttons
+
+- Moves Golden Goat skin switching to Select and reserves Start for pause/resume.
+- Keeps A jump, X/Y/B direct tricks, and hidden X+LB Christ Air; controller Music/Effects toggles remain omitted.
+
+## 1.0.5 — 2026-12-13 · Direct gamepad tricks
+
+- Maps A to jump, X to kickflip, Y to heelflip, and B to shove-it.
+- Adds hidden X+LB for Christ Air, keeps B as Back in menus/paused play, and moves Golden Goat skin to RB.
+- Removes controller shortcuts for Music and Effects; keyboard M/N and the visible buttons remain available.
+
+## 1.0.4 — 2026-12-13 · Keep Practice Pier objectives recoverable
+
+- Revives the Practice Pier stomp crab when the stomp objective becomes active, even if it was defeated earlier.
+- Updates Practice Pier prompts to the current ↑/W jump and Z/J kickflip controls.
+- Resumes an already-unlocked audio context after browser visibility returns, covering Chrome-family and Floorp suspension behavior.
+
+## 1.0.3 — 2026-12-13 · Correct direct trick aliases
+
+- Groups Z/X/C under the arrow-key controls and J/K/L under the WASD controls.
+- Retains Z+C / J+L as the hidden Christ Air chords and leaves gamepad/touch directional tricks unchanged.
+
+## 1.0.2 — 2026-12-13 · Direct trick controls
+
+- Establishes direct keyboard trick controls while keeping jump on ↑/W and preserving gamepad/touch directional tricks.
+- Adds the hidden Z+C / J+L Christ Air chord as an easier keyboard input; the original opposite-direction gesture remains available.
+
+## 1.0.1 — 2026-12-13 · Keep music flowing through SFX
+
+- Fades the level track during the death sting, then resumes it without restarting after the sting finishes.
+- Ducks the soundtrack behind the Christ Air jingle and fades it back after the sequence.
+
 ## 1.0.0 — 2026-12-13 · Final course release
 
 - Promotes the verified 0.8.x gameplay, rendering, account, persistence, and leaderboard stack to the final course release.

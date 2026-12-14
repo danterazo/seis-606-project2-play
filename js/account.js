@@ -44,6 +44,7 @@
     byId("leaderboard-guest-note").hidden = signedIn;
   }
   api.onChange = () => {
+    PP.playerName = "";
     applyAccountUi();
     queueStatus();
     if (api.accountId) setTimeout(sync, 50); // after engine.js loads the new account's save
@@ -223,7 +224,9 @@
     try {
       await api.flushPending();
       api.mergeResults(await api.myResults());
-      byId("nickname").value = (await api.profile()).displayName;
+      const displayName = (await api.profile()).displayName;
+      byId("nickname").value = displayName;
+      PP.playerName = typeof displayName === "string" ? displayName.trim() : "";
       showProgress();
       const leaderboardLoaded = await loadLeaderboard();
       if (leaderboardLoaded) queueStatus();
@@ -242,6 +245,10 @@
     try {
       const profile = await api.setProfile(byId("nickname").value);
       byId("nickname").value = profile.displayName;
+      PP.playerName =
+        typeof profile.displayName === "string"
+          ? profile.displayName.trim()
+          : "";
       message("Public nickname saved. It will appear on the leaderboard.");
     } catch (error) {
       message("Nickname was not saved: " + error.message);
