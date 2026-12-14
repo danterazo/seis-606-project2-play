@@ -3,6 +3,6 @@
 PP.DEV_CONTROLS = false;
 PP.AUDIO_DEFAULT = true;
 PP.SUPABASE_CONFIG = {
-	url: 'https://dppzrljpfbrefssjwozn.supabase.co',
-	publishableKey: 'sb_publishable_lxF4vPRU4zfZixY-to1Mcg_3yrXNOMl',
+  url: "https://dppzrljpfbrefssjwozn.supabase.co",
+  publishableKey: "sb_publishable_lxF4vPRU4zfZixY-to1Mcg_3yrXNOMl",
 };
